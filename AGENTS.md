@@ -5,7 +5,6 @@ Personal monorepo for yaakaito (UKYO Kazuma) containing a technical blog, notes,
 - Astro-based blog with blog posts and notes (in Japanese)
 - MCP (Model Context Protocol) server for AI integrations
 - Related articles recommendation using OpenAI embeddings
-- GitHub Actions automation with Claude Code integration
 
 ## Architecture Overview
 
