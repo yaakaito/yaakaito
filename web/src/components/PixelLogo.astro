@@ -14,6 +14,18 @@ const glyphs: Record<string, string[]> = {
     "...#",
     "###.",
   ],
+  // "aa" は左の a を反転させて向かい合わせ、ブリッジでつないだ赤いメガネ
+  aa: [
+    ".........",
+    ".........",
+    "***.*.***",
+    "*..*.*..*",
+    "*..*.*..*",
+    "*..*.*..*",
+    "***...***",
+    ".........",
+    ".........",
+  ],
   a: [
     "....",
     "....",
@@ -63,6 +75,7 @@ const glyphs: Record<string, string[]> = {
 };
 
 const text = "yaakai.to";
+const sequence = ["y", "aa", "k", "a", "i", ".", "t", "o"];
 const rows = 9;
 const letterSpacing = 1;
 const scale = 3;
@@ -70,14 +83,14 @@ const scale = 3;
 // 横に連続する同じ色のドットは 1 つの rect にまとめる
 const rects: { x: number; y: number; width: number; accent: boolean }[] = [];
 let offsetX = 0;
-for (const [index, char] of [...text].entries()) {
-  const glyph = glyphs[char];
+for (const [index, key] of sequence.entries()) {
+  const glyph = glyphs[key];
   glyph.forEach((line, y) => {
     for (const match of line.matchAll(/#+|\*+/g)) {
       rects.push({ x: offsetX + (match.index ?? 0), y, width: match[0].length, accent: match[0][0] === "*" });
     }
   });
-  offsetX += glyph[0].length + (index < text.length - 1 ? letterSpacing : 0);
+  offsetX += glyph[0].length + (index < sequence.length - 1 ? letterSpacing : 0);
 }
 const columns = offsetX;
 ---
