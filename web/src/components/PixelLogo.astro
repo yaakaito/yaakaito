@@ -1,18 +1,18 @@
 ---
-// "yaakai.to" をドット絵で描いたロゴ。1 ドット = 1 ユニットのグリッドで、
+// "Yaakai.to" をドット絵で描いたロゴ（頭文字の Y だけ太字の大文字）。1 ドット = 1 ユニットのグリッドで、
 // 0-1 行目がアセンダ、2-6 行目が x ハイト、7-8 行目がディセンダ。
 // "#" は文字色、"*" はアクセント色のドット。
 const glyphs: Record<string, string[]> = {
-  y: [
-    "....",
-    "....",
-    "#..#",
-    "#..#",
-    "#..#",
-    "#..#",
-    ".###",
-    "...#",
-    "###.",
+  Y: [
+    "##..##",
+    "##..##",
+    ".####.",
+    "..##..",
+    "..##..",
+    "..##..",
+    "..##..",
+    "......",
+    "......",
   ],
   a: [
     "....",
@@ -62,7 +62,7 @@ const glyphs: Record<string, string[]> = {
   ],
 };
 
-const text = "yaakai.to";
+const text = "Yaakai.to";
 const rows = 9;
 const letterSpacing = 1;
 const scale = 3;
@@ -90,7 +90,7 @@ const columns = offsetX;
   shape-rendering="crispEdges"
   fill="currentColor"
   role="img"
-  aria-label={text}
+  aria-label={text.toLowerCase()}
 >
   {rects.map(({ x, y, width, accent }) => (
     <rect x={x} y={y} width={width} height="1" class:list={{ accent }} />
