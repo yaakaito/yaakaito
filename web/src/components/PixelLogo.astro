@@ -1,0 +1,121 @@
+---
+// "yaakai.to" をドット絵で描いたロゴ。1 ドット = 1 ユニットのグリッドで、
+// 0-1 行目がアセンダ、2-6 行目が x ハイト、7-8 行目がディセンダ。
+// "#" は文字色、"*" はアクセント色のドット。".to" はほかの文字より 2 段小さい。
+const glyphs: Record<string, string[]> = {
+  y: [
+    "....",
+    "....",
+    "#..#",
+    "#..#",
+    "#..#",
+    "#..#",
+    ".###",
+    "...#",
+    "###.",
+  ],
+  // "aa" は左の a を反転させて向かい合わせ、レンズをブリッジでつないだ赤いメガネにする
+  aa: [
+    ".........",
+    ".........",
+    ".**...**.",
+    "*.......*",
+    "*********",
+    "*..*.*..*",
+    "***...***",
+    ".........",
+    ".........",
+  ],
+  a: [
+    "....",
+    "....",
+    ".##.",
+    "...#",
+    ".###",
+    "#..#",
+    ".###",
+    "....",
+    "....",
+  ],
+  k: [
+    "#...",
+    "#...",
+    "#..#",
+    "#.#.",
+    "##..",
+    "#.#.",
+    "#..#",
+    "....",
+    "....",
+  ],
+  i: ["#", ".", "#", "#", "#", "#", "#", ".", "."],
+  ".": [".", ".", ".", ".", ".", ".", "#", ".", "."],
+  t: [
+    "...",
+    "...",
+    "...",
+    ".#.",
+    "###",
+    ".#.",
+    ".##",
+    "...",
+    "...",
+  ],
+  o: [
+    "...",
+    "...",
+    "...",
+    "...",
+    "###",
+    "#.#",
+    "###",
+    "...",
+    "...",
+  ],
+};
+
+const text = "yaakai.to";
+const sequence = ["y", "aa", "k", "a", "i", ".", "t", "o"];
+const rows = 9;
+const letterSpacing = 1;
+const scale = 3;
+
+// 横に連続する同じ色のドットは 1 つの rect にまとめる
+const rects: { x: number; y: number; width: number; accent: boolean }[] = [];
+let offsetX = 0;
+for (const [index, key] of sequence.entries()) {
+  const glyph = glyphs[key];
+  glyph.forEach((line, y) => {
+    for (const match of line.matchAll(/#+|\*+/g)) {
+      rects.push({ x: offsetX + (match.index ?? 0), y, width: match[0].length, accent: match[0][0] === "*" });
+    }
+  });
+  offsetX += glyph[0].length + (index < sequence.length - 1 ? letterSpacing : 0);
+}
+const columns = offsetX;
+---
+
+<svg
+  class="pixel-logo"
+  viewBox={`0 0 ${columns} ${rows}`}
+  width={columns * scale}
+  height={rows * scale}
+  shape-rendering="crispEdges"
+  fill="currentColor"
+  role="img"
+  aria-label={text}
+>
+  {rects.map(({ x, y, width, accent }) => (
+    <rect x={x} y={y} width={width} height="1" class:list={{ accent }} />
+  ))}
+</svg>
+
+<style>
+  .pixel-logo {
+    display: block;
+  }
+
+  .accent {
+    fill: var(--primary-color-level-0);
+  }
+</style>
