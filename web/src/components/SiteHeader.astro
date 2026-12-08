@@ -42,7 +42,8 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
   .site-logo {
     grid-area: logo;
     display: flex;
-    align-items: center;
+    /* ロゴ文字のベースラインをアイコンの下端に揃える（y の下だけはみ出す） */
+    align-items: flex-end;
     gap: 10px;
     color: var(--text-color-level-0);
     text-decoration: none;
