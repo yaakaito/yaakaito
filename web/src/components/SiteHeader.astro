@@ -13,7 +13,7 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
 
 <header class="site-header">
   <a href="/" class="site-logo">
-    <img src={icon.src} width="32" height="32" alt="" />
+    <img src={icon.src} width="28" height="28" alt="" />
     <PixelLogo />
   </a>
   <nav class="site-nav" aria-label="サイト">
@@ -42,8 +42,7 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
   .site-logo {
     grid-area: logo;
     display: flex;
-    /* ロゴ文字のベースラインをアイコンの下端に揃える（y の下だけはみ出す） */
-    align-items: flex-end;
+    align-items: center;
     gap: 10px;
     color: var(--text-color-level-0);
     text-decoration: none;
@@ -54,9 +53,10 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
     color: var(--text-color-level-0);
   }
 
+  /* ロゴ文字よりひと回り小さくして、y のディセンダに少しかかる位置で中央に置く */
   .site-logo img {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     border-radius: 6px;
   }
 
