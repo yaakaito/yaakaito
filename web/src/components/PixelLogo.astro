@@ -100,6 +100,7 @@ const columns = offsetX;
   viewBox={`0 0 ${columns} ${rows}`}
   width={columns * scale}
   height={rows * scale}
+  style={`--columns: ${columns}; --rows: ${rows}; --default-scale: ${scale}`}
   shape-rendering="crispEdges"
   fill="currentColor"
   role="img"
@@ -111,8 +112,11 @@ const columns = offsetX;
 </svg>
 
 <style>
+  /* 呼び出し側で --pixel-logo-scale を指定すると 1 ドットの大きさを変えられる */
   .pixel-logo {
     display: block;
+    width: calc(var(--columns) * var(--pixel-logo-scale, var(--default-scale)) * 1px);
+    height: calc(var(--rows) * var(--pixel-logo-scale, var(--default-scale)) * 1px);
   }
 
   .accent {

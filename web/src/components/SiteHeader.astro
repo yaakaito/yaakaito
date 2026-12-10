@@ -108,6 +108,16 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
       justify-content: flex-start;
     }
 
+    /* 320px 幅でもテーマ切替が収まるよう、ロゴを 1 段小さくする */
+    .site-logo {
+      --pixel-logo-scale: 3;
+    }
+
+    .site-logo img {
+      width: 24px;
+      height: 24px;
+    }
+
     .site-nav-divider,
     .site-nav-sub {
       display: none;
