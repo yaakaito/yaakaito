@@ -1,6 +1,3 @@
-// common.js - 共通機能
-
-// 技術と動物のマッピング
 const techAnimalMap = {
     "cloudflare": { animal: "alpaca", backgroundColor: "#F38020" },
     "ai": { animal: "owl", backgroundColor: "#8A2BE2" },
@@ -15,7 +12,6 @@ const techAnimalMap = {
     "search": { animal: "butterfly", backgroundColor: "#A5C9C1" },
 };
 
-// 背景色のリスト
 const backgroundColors = [
     { name: "オレンジ", value: "#F38020" },
     { name: "紫", value: "#8A2BE2" },
@@ -31,7 +27,6 @@ const backgroundColors = [
     { name: "グレー", value: "#6B7280" }
 ];
 
-// APIキーの取得（Cookieから）
 function getApiKeyFromCookie() {
     const cookies = document.cookie.split(';');
     for (let i = 0; i < cookies.length; i++) {
@@ -43,7 +38,6 @@ function getApiKeyFromCookie() {
     return null;
 }
 
-// エラー表示関数
 function showError(elementId, message) {
     const resultDiv = document.getElementById(elementId);
     if (resultDiv) {
@@ -52,7 +46,6 @@ function showError(elementId, message) {
     }
 }
 
-// 成功メッセージ表示関数
 function showSuccess(elementId, message) {
     const resultDiv = document.getElementById(elementId);
     if (resultDiv) {
@@ -61,7 +54,6 @@ function showSuccess(elementId, message) {
     }
 }
 
-// 記事登録フォームの処理
 function setupRegisterForm() {
     const registerForm = document.getElementById('registerForm');
     if (registerForm) {
@@ -101,7 +93,6 @@ function setupRegisterForm() {
     }
 }
 
-// 関連記事検索フォームの処理
 function setupSearchForm() {
     const searchForm = document.getElementById('searchForm');
     if (searchForm) {
@@ -127,7 +118,6 @@ function setupSearchForm() {
     }
 }
 
-// ファイルアップロードのプレビュー
 function setupFileUploadPreview() {
     const uploadImageInput = document.getElementById('uploadImage');
     if (uploadImageInput) {
@@ -146,7 +136,6 @@ function setupFileUploadPreview() {
     }
 }
 
-// 通常のアップロードフォームの処理
 function setupUploadForm() {
     const uploadForm = document.getElementById('uploadForm');
     if (uploadForm) {
@@ -174,10 +163,8 @@ function setupUploadForm() {
 
                 reader.onload = async function(e) {
                     try {
-                        // Base64エンコードされた画像データを取得
                         const imageData = e.target.result.split(',')[1];
 
-                        // アップロードリクエスト
                         const response = await fetch('/upload_eyecatch', {
                             method: 'POST',
                             headers: {
@@ -240,14 +227,12 @@ function setupDirectUploadForm() {
                     throw new Error('画像の取得に失敗しました');
                 }
 
-                // レスポンスがJSONの場合（エラーメッセージなど）
                 const contentType = response.headers.get('content-type');
                 if (contentType && contentType.includes('application/json')) {
                     const errorData = await response.json();
                     throw new Error(errorData.error || '画像が見つかりません');
                 }
 
-                // 画像データをBlobとして取得
                 const blob = await response.blob();
                 const imageUrl = URL.createObjectURL(blob);
 
@@ -289,24 +274,20 @@ function setupDirectUploadForm() {
                     throw new Error('元の画像の取得に失敗しました');
                 }
 
-                // レスポンスがJSONの場合（エラーメッセージなど）
                 const contentType = response.headers.get('content-type');
                 if (contentType && contentType.includes('application/json')) {
                     const errorData = await response.json();
                     throw new Error(errorData.error || '元の画像が見つかりません');
                 }
 
-                // 画像データをBlobとして取得
                 const blob = await response.blob();
 
                 // Base64エンコードに変換
                 const reader = new FileReader();
                 reader.onload = async function(e) {
                     try {
-                        // Base64エンコードされた画像データを取得
                         const imageData = e.target.result.split(',')[1];
 
-                        // 新しい記事IDにアップロード
                         const uploadResponse = await fetch('/upload_eyecatch', {
                             method: 'POST',
                             headers: {
@@ -344,7 +325,6 @@ function setupDirectUploadForm() {
     }
 }
 
-// 未作成の記事を読み込む関数
 async function loadPendingArticles() {
     const pendingArticlesList = document.getElementById('pendingArticlesList');
     pendingArticlesList.innerHTML = '<p>読み込み中...</p>';
@@ -371,15 +351,12 @@ async function loadPendingArticles() {
 
                 // 記事をクリックしたときの処理
                 articleItem.addEventListener('click', () => {
-                    // 以前に選択されていた記事の選択状態を解除
                     document.querySelectorAll('.article-item').forEach(item => {
                         item.classList.remove('selected');
                     });
 
-                    // クリックした記事を選択状態にする
                     articleItem.classList.add('selected');
 
-                    // 選択した記事のIDを保存
                     document.getElementById('selectedArticleId').value = article.id;
                 });
 
@@ -422,7 +399,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 各フォームの設定
     setupRegisterForm();
     setupSearchForm();
     setupFileUploadPreview();
@@ -437,7 +413,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// RGB値を16進数カラーコードに変換
 function rgbToHex(r, g, b) {
     return '#' + [r, g, b].map(x => {
         const hex = x.toString(16);
@@ -445,7 +420,6 @@ function rgbToHex(r, g, b) {
     }).join('');
 }
 
-// 16進数カラーコードをRGB値に変換
 function hexToRgb(hex) {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     return result ? [
