@@ -125,13 +125,11 @@
                     <div id="imagesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem;"></div>
                     <img id="selectedImage" style="display: none;" />
 
-                    <!-- 画像編集UI -->
                     <div id="imageEditor" class="editor-container">
                         <h3>ドット絵加工</h3>
                         <div class="editor-layout">
                             <div class="editor-main">
                                 <div class="editor-steps">
-                                    <!-- ステップ1: グリッド設定 -->
                                     <div class="editor-step">
                                         <div class="editor-step-title">
                                             <span>ステップ1: グリッド設定</span>
@@ -169,7 +167,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- ステップ2: ドット絵編集 -->
                                     <div id="processedImageContainer" class="editor-step" style="display: none;">
                                         <div class="editor-step-title">
                                             <span>ステップ2: ドット絵編集</span>
@@ -209,7 +206,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- ステップ3: 最終出力 -->
                                     <div id="finalCanvasContainer" class="editor-step final-canvas-container" style="display: none;">
                                         <div class="editor-step-title">
                                             <span>ステップ3: 最終出力</span>
@@ -302,7 +298,6 @@
     <script src="js/auth.js"></script>
     <script src="js/eyecatch-editor.js"></script>
     <script>
-        // ページ読み込み時の初期化処理
         document.addEventListener('DOMContentLoaded', () => {
             // 画像取得方法のラジオボタン切り替え処理
             const imageSourceRadios = document.querySelectorAll('input[name="imageSource"]');
@@ -341,7 +336,6 @@
                 });
             });
 
-            // 画像アップロードのプレビュー機能
             setupUploadPreview();
 
             // 背景色パレットの初期化
@@ -410,7 +404,6 @@
 
                     const file = uploadImageFile.files[0];
 
-                    // eyecatch-editor.jsのhandleImageUpload関数を使用
                     await handleImageUpload(file);
 
                     imageContainer.style.display = 'block';
@@ -418,7 +411,6 @@
                     return;
                 }
 
-                // 画像生成モードの場合（既存の処理）
                 const contentSource = document.querySelector('input[name="contentSource"]:checked').value;
                 const useTestImages = document.getElementById('useTestImages').checked;
 
@@ -462,7 +454,6 @@
                     };
 
                     try {
-                        // テスト用の5つの画像を読み込む
                         const imagePromises = [];
                         for (let i = 1; i <= 5; i++) {
                             imagePromises.push(getBase64Image(`/image${i}.png`));
@@ -490,7 +481,6 @@
                         const selectedBgColor = document.querySelector('input[name="bgColor"]:checked');
                         const backgroundColor = selectedBgColor ? selectedBgColor.value : '#f0f0f0';
 
-                        // テスト用のレスポンスを作成
                         result = {
                             success: true,
                             images: imageDataArray,
@@ -536,7 +526,6 @@
                         ? { id: articleId }
                         : { content };
 
-                    // モチーフが設定されている場合はリクエストに追加
                     if (motifValue) {
                         if (motifSource === 'list') {
                             requestBody.animal = motifValue;
@@ -545,7 +534,6 @@
                         }
                     }
 
-                    // 背景色が選択されている場合はリクエストに追加
                     if (backgroundColor) {
                         requestBody.backgroundColor = backgroundColor;
                     }
@@ -616,7 +604,6 @@
                                 }
                             });
 
-                            // 選択したカードをハイライト
                             imageCard.style.border = '2px solid #0066cc';
                             imageCard.style.transform = 'scale(1.02)';
 
@@ -634,7 +621,6 @@
                                 selectedImagePreview.src = img.src;
                             }
 
-                            // キャンバスの初期化
                             initializeCanvas(img.src);
                         });
 
