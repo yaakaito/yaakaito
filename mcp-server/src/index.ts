@@ -6,14 +6,12 @@ import {
 	Article
 } from "./articles";
 
-// Cloudflare Workersの環境変数の型定義
 interface Env {
 	MCP_OBJECT: DurableObjectNamespace;
-	VECTORIZE: any; // Vectorizeの型
-	AI: any; // AIの型
+	VECTORIZE: any;
+	AI: any;
 }
 
-// Define our MCP agent with tools
 export class MyMCP extends McpAgent {
 	server = new McpServer({
 		name: "Authless Calculator and Blog",
@@ -22,7 +20,6 @@ export class MyMCP extends McpAgent {
 
 
 	async init() {
-		// リソースとして記事を登録
 		for (const article of articles) {
 			this.server.resource(
 				article.title,
@@ -40,7 +37,6 @@ export class MyMCP extends McpAgent {
 			);
 		}
 
-		// 記事を検索するツールを追加
 		this.server.tool(
 			"yaakaito_search_articles",
 			"キーワードや文章を入力して、関連する記事を検索します。",
@@ -52,20 +48,17 @@ export class MyMCP extends McpAgent {
 				try {
 					const env = this.env as Env;
 
-					// 検索クエリをベクトル化
 					const response = await env.AI.run("@cf/baai/bge-base-en-v1.5", {
 						text: query,
 					});
 					const embedding = response.data[0];
 
-					// 類似記事を検索
 					const matches = await env.VECTORIZE.query(embedding, {
 						topK: limit,
 						returnValues: false,
 						returnMetadata: true,
 					});
 
-					// 検索結果を整形
 					const searchResults = matches.matches.map((match: any) => ({
 						id: match.id,
 						title: match.metadata?.title as string || "",
