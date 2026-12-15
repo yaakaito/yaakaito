@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import worker from '../src';
 import type { Env } from '../src';
 
-// Cloudflare Workers環境のグローバル変数をモック
 (global as any).caches = {
   default: {
     match: vi.fn().mockResolvedValue(null),
@@ -11,7 +10,6 @@ import type { Env } from '../src';
   }
 };
 
-// モックデータ
 const mockArticleData = {
   id: 'test-article-1',
   url: 'https://example.com/test-article-1',
@@ -23,7 +21,6 @@ const mockArticleData = {
 
 const mockEyecatchData = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-// テスト用のモックEnvオブジェクト
 const mockEnv: Env = {
   VECTORIZE: {
     upsert: vi.fn(),
@@ -66,7 +63,6 @@ const mockEnv: Env = {
   }
 };
 
-// モックExecutionContext
 const createMockExecutionContext = () => {
   const waitUntilPromises: Promise<any>[] = [];
   return {
@@ -77,57 +73,47 @@ const createMockExecutionContext = () => {
     exports: {},
     props: {},
     abort: vi.fn(),
-    // すべてのwaitUntilプロミスが解決するのを待つヘルパー関数
     waitForAllPromises: async () => {
       await Promise.all(waitUntilPromises);
     }
-  } as any; // any型を使用して型チェックをバイパス
+  } as any;
 };
 
 describe('関連記事ワーカーのテスト', () => {
   describe('認証なしでアクセスできるエンドポイント', () => {
     it('/related_articles エンドポイントは認証なしでアクセスできる', async () => {
-      // 認証なしのリクエスト
       const request = new Request('http://example.com/related_articles?id=test-article-1');
       const ctx = createMockExecutionContext();
       const response = await worker.fetch(request, mockEnv, ctx);
       await ctx.waitForAllPromises();
 
-      // レスポンスのステータスコードが200であることを確認
       expect(response.status).toBe(200);
 
-      // レスポンスのJSONを取得
       const responseData = await response.json() as { articles: any[] };
 
-      // レスポンスに関連記事が含まれていることを確認
       expect(responseData).toHaveProperty('articles');
       expect(Array.isArray(responseData.articles)).toBe(true);
     });
 
     it('/eyecatch エンドポイントは認証なしでアクセスできる', async () => {
-      // 認証なしのリクエスト
       const request = new Request('http://example.com/eyecatch?id=test-article-1');
       const ctx = createMockExecutionContext();
       const response = await worker.fetch(request, mockEnv, ctx);
       await ctx.waitForAllPromises();
 
-      // レスポンスのステータスコードが200であることを確認
       expect(response.status).toBe(200);
 
-      // レスポンスのContent-Typeがimage/pngであることを確認
       expect(response.headers.get('Content-Type')).toBe('image/png');
     });
   });
 
   describe('認証が必要なエンドポイント', () => {
     it('/register.html エンドポイントは認証なしではアクセスできない', async () => {
-      // 認証なしのリクエスト
       const request = new Request('http://example.com/register.html');
       const ctx = createMockExecutionContext();
       const response = await worker.fetch(request, mockEnv, ctx);
       await ctx.waitForAllPromises();
 
-      // リダイレクトされることを確認（302ステータスコード）
       expect(response.status).toBe(302);
       expect(response.headers.get('Location')).toBe('http://example.com/');
     });
