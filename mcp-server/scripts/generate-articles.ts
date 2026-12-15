@@ -1,21 +1,11 @@
-/**
- * このスクリプトは、/workspaces/yaakaito/web/src/pages/blog および
- * /workspaces/yaakaito/web/src/pages/note ディレクトリ内のマークダウンファイルを
- * 解析し、記事データを生成します。
- */
 import * as fs from 'fs';
 import * as path from 'path';
 import { Article } from '../src/articles/types';
 
-// マークダウンファイルを探索するディレクトリパス
 const BLOG_DIR = '../web/src/pages/blog';
 const NOTE_DIR = '../web/src/pages/note';
-// 出力ファイルのパス
 const OUTPUT_FILE = path.resolve('./src/articles/__generated-articles.ts');
 
-/**
- * ディレクトリを再帰的に探索し、マークダウンファイルのパスを収集します
- */
 function findMarkdownFiles(dir: string): string[] {
   let results: string[] = [];
   const items = fs.readdirSync(dir);
@@ -34,9 +24,6 @@ function findMarkdownFiles(dir: string): string[] {
   return results;
 }
 
-/**
- * フロントマターを解析する関数
- */
 function parseFrontMatter(content: string): { frontMatter: Record<string, any>; content: string } {
   // フロントマターのパターン（---で囲まれた部分）
   const frontMatterPattern = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
@@ -52,7 +39,6 @@ function parseFrontMatter(content: string): { frontMatter: Record<string, any>; 
   const [, frontMatterStr, contentStr] = match;
   const frontMatter: Record<string, any> = {};
 
-  // フロントマターを行ごとに処理
   const lines = frontMatterStr.split(/\r?\n/);
   for (const line of lines) {
     // key: value の形式を解析
@@ -78,17 +64,11 @@ function parseFrontMatter(content: string): { frontMatter: Record<string, any>; 
   };
 }
 
-/**
- * マークダウンファイルからArticleオブジェクトを生成します
- */
 function parseMarkdownFile(filePath: string): Article {
-  // ファイルを読み込む
   const fileContent = fs.readFileSync(filePath, 'utf-8');
 
-  // フロントマターとコンテンツを解析する
   const { frontMatter: data, content } = parseFrontMatter(fileContent);
 
-  // ファイル名から記事IDを生成する（拡張子を除く）
   const id = path.basename(filePath, '.md');
 
   // パスを相対パスに変換
@@ -100,7 +80,6 @@ function parseMarkdownFile(filePath: string): Article {
   const dateStr = data.date ? data.date.toString() : new Date().toISOString();
   const publishedDate = new Date(dateStr);
 
-  // タグが配列でない場合は配列に変換
   const tags = Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [];
 
   // パスをURLに変換
@@ -108,22 +87,18 @@ function parseMarkdownFile(filePath: string): Article {
     ? `/blog/${id}`
     : `/note/${id}`;
 
-  // Articleインターフェースに合わせたオブジェクトを返す
   return {
     id,
     title: data.title || '',
     content: content,
-    createdAt: publishedDate.toISOString(), // Date型を文字列に変換
-    updatedAt: publishedDate.toISOString(), // Date型を文字列に変換
+    createdAt: publishedDate.toISOString(),
+    updatedAt: publishedDate.toISOString(),
     publishedAt: publishedDate.toISOString(),
     tags: tags,
     path: articlePath
   };
 }
 
-/**
- * メイン処理
- */
 function generateArticles() {
   try {
     console.log('ブログとノートの記事を収集しています...');
@@ -135,7 +110,6 @@ function generateArticles() {
 
     console.log(`${allPaths.length}個のマークダウンファイルが見つかりました`);
 
-    // 各ファイルをパースして記事データを生成
     const articles = allPaths.map(filePath => {
       try {
         return parseMarkdownFile(filePath);
@@ -158,13 +132,11 @@ import { Article } from './types';
  */
 export const articles: Article[] = ${JSON.stringify(articles, null, 2)};`;
 
-    // 出力ディレクトリの存在確認と作成
     const outputDir = path.dirname(OUTPUT_FILE);
     if (!fs.existsSync(outputDir)) {
       fs.mkdirSync(outputDir, { recursive: true });
     }
 
-    // ファイルを書き込む
     fs.writeFileSync(OUTPUT_FILE, tsContent, 'utf-8');
 
     console.log(`記事データが正常に生成され、${OUTPUT_FILE} に保存されました`);
@@ -174,5 +146,4 @@ export const articles: Article[] = ${JSON.stringify(articles, null, 2)};`;
   }
 }
 
-// スクリプトを実行
 generateArticles();
