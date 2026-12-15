@@ -9,7 +9,6 @@ export interface Env {
 	ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
 
-// 画像処理用のインターフェース
 interface ImageProcessingRequest {
 	imageData: string; // Base64エンコードされた画像データ
 	cropData: {
@@ -21,7 +20,6 @@ interface ImageProcessingRequest {
 	backgroundColor: string; // 背景色（HEX形式）
 }
 
-// 記事登録用のインターフェース
 interface Article {
 	id: string;
 	url: string;
@@ -39,17 +37,11 @@ interface RelatedArticle {
 	similarity: number;
 }
 
-// デプロイ時に評価される一意の値を削除
-// const DEPLOY_ID = Date.now().toString(36) + Math.random().toString(36).slice(2);
-
-// 認証処理の追加
 function isAuthenticated(request: Request, env: Env): boolean {
-	// Cookieからのキー取得
 	const cookies = request.headers.get('Cookie') || '';
 	const apiKeyCookie = cookies.split(';').find(c => c.trim().startsWith('apiKey='));
 	const apiKey = apiKeyCookie ? apiKeyCookie.split('=')[1].trim() : null;
 
-	// APIキーの検証
 	return apiKey === env.API_KEY;
 }
 
@@ -58,14 +50,12 @@ export default {
 		const url = new URL(request.url);
 		const path = url.pathname;
 
-		// CORSヘッダーの設定
 		const corsHeaders = {
 			"Access-Control-Allow-Origin": "*",
 			"Access-Control-Allow-Methods": "GET, POST",
 			"Access-Control-Allow-Headers": "Content-Type, X-API-Key",
 		};
 
-		// プリフライトリクエストの処理
 		if (request.method === "OPTIONS") {
 			return new Response(null, {
 				headers: corsHeaders
@@ -87,34 +77,27 @@ export default {
 			}
 		}
 
-		// 認証チェック（index.html、CSS、JS、関連記事API、アイキャッチ画像へのアクセスは除外）
 		if (path !== '/' && path !== '/index.html' && path !== '/register' &&
 			!path.startsWith('/css/') && !path.startsWith('/js/') &&
 			path !== '/related_articles' && path !== '/eyecatch' &&
 			!path.startsWith('/common/')) {
 			if (!isAuthenticated(request, env)) {
-				// 未認証の場合はindex.htmlにリダイレクト
 				return Response.redirect(`${url.origin}/`, 302);
 			}
 		} else if (path === '/' || path === '/index.html') {
-			// index.htmlへのアクセスで認証済みの場合はregister.htmlにリダイレクト
 			if (isAuthenticated(request, env)) {
 				return Response.redirect(`${url.origin}/register-article`, 302);
 			}
 		}
 
-		// APIキーの検証関数
 		const validateApiKey = (request: Request): boolean => {
 			const apiKey = request.headers.get('X-API-Key');
 			return apiKey === env.API_KEY;
 		};
 
-		// キャッシュインスタンスの取得
 		const cache = caches.default;
 
-		// 記事登録エンドポイント
 		if (path === "/register" && request.method === "POST") {
-			// API認証
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
 					status: 401,
@@ -125,13 +108,11 @@ export default {
 			try {
 				const article: Article = await request.json();
 
-				// 記事をベクトル化
 				const response = await env.AI.run("@cf/baai/bge-base-en-v1.5", {
 					text: article.content,
 				});
 				const embedding = response.data[0];
 
-				// ベクトルDBに保存（upsertを使用して既存の記事を上書き）
 				await env.VECTORIZE.upsert([{
 					id: article.id,
 					values: embedding,
@@ -143,12 +124,9 @@ export default {
 					},
 				}]);
 
-				// 記事が既に存在するかチェック
 				const existingArticle = await env.EYECATCH_STORE.get(`article:${article.id}`);
 
-				// 記事が存在しない場合のみKVに保存
 				if (!existingArticle) {
-					// KVに記事の内容とアイキャッチ状態を保存
 					await env.EYECATCH_STORE.put(`article:${article.id}`, JSON.stringify({
 						id: article.id,
 						content: article.content,
@@ -172,7 +150,6 @@ export default {
 
 		// キャッシュパージエンドポイント
 		if (path === "/purge_cache" && request.method === "POST") {
-			// API認証
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
 					status: 401,
@@ -185,14 +162,12 @@ export default {
 				const articleIds = body?.articleIds;
 
 				if (articleIds && articleIds.length > 0) {
-					// 指定された記事のキャッシュを削除
 					const deletePromises = articleIds.map(id =>
 						cache.delete(new Request(`${url.origin}/related_articles/${id}`))
 					);
 					await Promise.all(deletePromises);
 					console.log(`Purged cache for ${articleIds.length} articles`);
 				} else {
-					// 全記事のキャッシュを削除（VECTORIZEから全IDを取得）
 					// 注意: Vectorizeには全IDを取得するAPIがないため、
 					// 実際には個別のIDを管理する必要がある
 					console.log('Warning: Full cache purge requested but article IDs not provided');
@@ -222,13 +197,10 @@ export default {
 			}
 
 			try {
-				// キャッシュキーの生成（デプロイIDを削除）
 				const cacheKey = new Request(`${url.origin}/related_articles/${id}`);
 
-				// キャッシュの確認
 				const cachedResponse = await cache.match(cacheKey);
 				if (cachedResponse) {
-					// キャッシュされたレスポンスにCORSヘッダーを追加
 					const newResponse = new Response(cachedResponse.body, {
 						status: cachedResponse.status,
 						headers: {
@@ -257,7 +229,6 @@ export default {
 					returnMetadata: true,
 				});
 
-				// 自分自身を除外し、関連記事を整形
 				const relatedArticles: RelatedArticle[] = matches.matches
 					.filter(match => match.id !== id)
 					.slice(0, 3)
@@ -273,12 +244,11 @@ export default {
 				const response = new Response(JSON.stringify({ articles: relatedArticles }), {
 					headers: {
 						"Content-Type": "application/json",
-						"Cache-Control": "public, max-age=86400", // 24時間のキャッシュ
+						"Cache-Control": "public, max-age=86400",
 						...corsHeaders
 					}
 				});
 
-				// レスポンスをキャッシュに保存
 				ctx.waitUntil(cache.put(cacheKey, response.clone()));
 
 				return response;
@@ -293,7 +263,6 @@ export default {
 			}
 		}
 
-		// 技術キーワードと動物のマッピングテーブル
 		const techAnimalMap = {
 			"cloudflare": { animal: "alpaca", backgroundColor: "#F38020" },
 			"ai": { animal: "owl", backgroundColor: "#8A2BE2" },
@@ -310,7 +279,6 @@ export default {
 
 		// アイキャッチ画像生成エンドポイント
 		if (path === "/create_eyecatch" && request.method === "POST") {
-			// API認証
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
 					status: 401,
@@ -381,7 +349,6 @@ export default {
 				console.log('抽出されたキーワード:', extractedKeywords.join(', '));
 
 				// ステップ2: キーワードの出現頻度と関連性を分析
-				// 抽出されたキーワードを小文字に変換
 				const normalizedKeywords = extractedKeywords.map(keyword => keyword.toLowerCase());
 
 				// 技術キーワードの出現回数をカウント
@@ -396,7 +363,6 @@ export default {
 						keyword.includes(techKeyword) || techKeyword.includes(keyword)
 					).length;
 
-					// 完全一致は重みを高く、部分一致は低く設定
 					keywordCounts[techKeyword] = exactMatches * 2 + partialMatches;
 				}
 
@@ -433,7 +399,6 @@ export default {
 
 					const suggestedCategory = categoryResponse.response.trim().toLowerCase();
 
-					// 提案されたカテゴリが有効なものであれば採用
 					if (techKeywords.includes(suggestedCategory)) {
 						selectedTechKeyword = suggestedCategory;
 					}
@@ -445,7 +410,6 @@ export default {
 				let animal, backgroundColor;
 				let characterDescription: string;
 
-				// カスタムプロンプトが指定されている場合はそれを使用
 				if (customPrompt) {
 					characterDescription = customPrompt;
 					// カスタムプロンプトの場合、animalは使用しないので設定しない
@@ -472,7 +436,6 @@ export default {
 
 				// 背景色の決定
 				if (requestedBackgroundColor) {
-					// リクエストで背景色が指定されている場合はそれを使用
 					backgroundColor = requestedBackgroundColor;
 				} else {
 					// 指定されていない場合は技術キーワードから取得
@@ -487,8 +450,6 @@ export default {
 				// 抽出されたキーワードをカンマ区切りの文字列に変換
 				const keywordsString = extractedKeywords.join(', ');
 
-				// 5つの画像生成リクエストを並列に実行
-				// frontend のデバッグでコストが掛かるので一旦 1
 				const generateImagePromises = Array(5).fill(null).map(async (_, index) => {
 					console.log(`画像生成リクエスト ${index + 1}/5 を開始`);
 
@@ -514,7 +475,6 @@ export default {
 						Make it look like a character sprite from an 80s video game with sharp pixels, no anti-aliasing.
 						The final result should be clean, minimalist, and instantly recognizable as an 8-bit game character with a distinct black outline.
 						The final image should be exactly 128x128 pixels in size.`,
-						// DO NOT include any text, logos, frames, or decorative elements.`,
 						n: 1, // DALL-E 3では1枚ずつ生成
 						size: "1024x1024", // DALL·E 3で利用可能なサイズ
 						quality: "standard",
@@ -525,7 +485,6 @@ export default {
 					return imageResponse.data[0].b64_json;
 				});
 
-				// すべての画像生成が完了するのを待つ
 				const imageDataArray = await Promise.all(generateImagePromises);
 
 				console.log('生成された画像数:', imageDataArray.length);
@@ -564,7 +523,6 @@ export default {
 			try {
 				const data = await request.json() as ImageProcessingRequest;
 
-				// 必須パラメータの検証
 				if (!data.imageData || !data.cropData || !data.backgroundColor) {
 					return new Response(JSON.stringify({
 						error: "必須パラメータが不足しています（imageData, cropData, backgroundColor）"
@@ -577,7 +535,6 @@ export default {
 					});
 				}
 
-				// Base64データの検証（プレフィックスを削除）
 				let base64Data = data.imageData;
 				if (base64Data.startsWith('data:image/')) {
 					base64Data = base64Data.split(',')[1];
@@ -653,7 +610,6 @@ export default {
 
 		// アイキャッチ画像をアップロードするエンドポイント
 		if (path === "/upload_eyecatch" && request.method === "POST") {
-			// API認証
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
 					status: 401,
@@ -691,12 +647,10 @@ export default {
 					});
 				}
 
-				// 記事データを更新
 				const article = JSON.parse(articleData);
 				article.hasEyecatch = true;
 				await env.EYECATCH_STORE.put(articleKey, JSON.stringify(article));
 
-				// アイキャッチ画像を保存
 				await env.EYECATCH_STORE.put(`eyecatch:${data.id}`, data.imageData);
 
 				return new Response(JSON.stringify({ success: true }), {
@@ -746,13 +700,12 @@ export default {
 					});
 				}
 
-				// Base64データをバイナリに変換
 				const imageBytes = Uint8Array.from(atob(imageData), c => c.charCodeAt(0));
 
 				return new Response(imageBytes, {
 					headers: {
 						"Content-Type": "image/png",
-						"Cache-Control": "public, max-age=86400", // 24時間のキャッシュ
+						"Cache-Control": "public, max-age=86400",
 						...corsHeaders
 					}
 				});
