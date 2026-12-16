@@ -31,6 +31,16 @@ const mockEnv: Env = {
     }]),
     query: vi.fn().mockResolvedValue({
       matches: [{
+        id: 'test-article-1',
+        score: 1,
+        values: null,
+        metadata: {
+          url: 'https://example.com/test-article-1',
+          title: 'テスト記事1',
+          emoji: '🚀',
+          content: 'これはテスト記事の内容です。'
+        }
+      }, {
         id: 'test-article-2',
         score: 0.95,
         values: null,
@@ -39,6 +49,26 @@ const mockEnv: Env = {
           title: 'テスト記事2',
           emoji: '🔥',
           content: 'これは関連記事のテスト内容です。'
+        }
+      }, {
+        id: 'test-article-3',
+        score: 0.85,
+        values: null,
+        metadata: {
+          url: 'https://example.com/test-article-3',
+          title: 'テスト記事3',
+          emoji: '🌱',
+          content: 'これは3件目の記事の内容です。'
+        }
+      }, {
+        id: 'test-article-4',
+        score: 0.75,
+        values: null,
+        metadata: {
+          url: 'https://example.com/test-article-4',
+          title: 'テスト記事4',
+          emoji: '📚',
+          content: 'これは4件目の記事の内容です。'
         }
       }]
     })
@@ -93,6 +123,26 @@ describe('関連記事ワーカーのテスト', () => {
 
       expect(responseData).toHaveProperty('articles');
       expect(Array.isArray(responseData.articles)).toBe(true);
+      expect(responseData.articles.map(({ id, url, title, emoji }) => ({ id, url, title, emoji }))).toEqual([
+        {
+          id: 'test-article-2',
+          url: 'https://example.com/test-article-2',
+          title: 'テスト記事2',
+          emoji: '🔥'
+        },
+        {
+          id: 'test-article-3',
+          url: 'https://example.com/test-article-3',
+          title: 'テスト記事3',
+          emoji: '🌱'
+        },
+        {
+          id: 'test-article-4',
+          url: 'https://example.com/test-article-4',
+          title: 'テスト記事4',
+          emoji: '📚'
+        }
+      ]);
     });
 
     it('/eyecatch エンドポイントは認証なしでアクセスできる', async () => {
