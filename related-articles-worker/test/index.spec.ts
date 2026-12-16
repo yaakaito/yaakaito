@@ -110,6 +110,169 @@ const createMockExecutionContext = () => {
 };
 
 describe('関連記事ワーカーのテスト', () => {
+  describe('アイキャッチのアップロード', () => {
+    const article = { ...mockArticleData, hasEyecatch: false };
+    const articleKey = `article:${article.id}`;
+    const imageKey = `eyecatch:${article.id}`;
+    const uploadBody = JSON.stringify({ id: article.id, imageData: mockEyecatchData });
+    let store: Map<string, string>;
+    let env: Env;
+
+    beforeEach(() => {
+      store = new Map([[articleKey, JSON.stringify(article)]]);
+      env = {
+        ...mockEnv,
+        EYECATCH_STORE: {
+          ...mockEnv.EYECATCH_STORE,
+          get: vi.fn().mockImplementation(async (key: string) => store.get(key) ?? null),
+          put: vi.fn().mockImplementation(async (key: string, value: string) => {
+            store.set(key, value);
+          }),
+          list: vi.fn().mockImplementation(async ({ prefix }: { prefix: string }) => ({
+            keys: [...store.keys()].filter(key => key.startsWith(prefix)).map(name => ({ name })),
+            list_complete: true
+          }))
+        }
+      };
+    });
+
+    const upload = (body = uploadBody, headers = {}) => worker.fetch(new Request('http://example.com/upload_eyecatch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `apiKey=${mockEnv.API_KEY}`,
+        'X-API-Key': mockEnv.API_KEY,
+        ...headers
+      },
+      body
+    }), env, createMockExecutionContext());
+
+    const pendingEyecatches = () => worker.fetch(new Request('http://example.com/pending_eyecatches', {
+      headers: { Cookie: `apiKey=${env.API_KEY}` }
+    }), env, createMockExecutionContext());
+
+    const eyecatch = () => worker.fetch(new Request(`http://example.com/eyecatch?id=${article.id}`), env, createMockExecutionContext());
+
+    it('画像の保存に失敗した記事は未作成一覧に残り、画像取得は404になる', async () => {
+      vi.mocked(env.EYECATCH_STORE.put).mockImplementation(async (key, value) => {
+        if (key === imageKey) throw new Error('画像保存失敗');
+        store.set(key, String(value));
+      });
+
+      const response = await upload();
+      expect(response.status).toBe(500);
+      expect(await response.json()).toMatchObject({ error: 'Failed to upload eyecatch' });
+
+      const pending = await pendingEyecatches();
+      expect(pending.status).toBe(200);
+      expect(await pending.json()).toEqual({
+        articles: [{ id: article.id, content: `${article.content}...` }]
+      });
+      expect((await eyecatch()).status).toBe(404);
+      expect(JSON.parse(store.get(articleKey)!)).toEqual(article);
+    });
+
+    it('フラグ更新に失敗しても同じリクエストを再送すると登録が完了する', async () => {
+      let failFlagUpdate = true;
+      vi.mocked(env.EYECATCH_STORE.put).mockImplementation(async (key, value) => {
+        if (key === articleKey && failFlagUpdate) {
+          failFlagUpdate = false;
+          throw new Error('フラグ更新失敗');
+        }
+        store.set(key, String(value));
+      });
+
+      const failed = await upload();
+      expect(failed.status).toBe(500);
+      expect(await failed.json()).toMatchObject({ error: 'Failed to upload eyecatch' });
+      const savedImage = await eyecatch();
+      expect(savedImage.status).toBe(200);
+      expect(new Uint8Array(await savedImage.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
+      const pending = await pendingEyecatches();
+      expect(await pending.json()).toEqual({
+        articles: [{ id: article.id, content: `${article.content}...` }]
+      });
+      expect(JSON.parse(store.get(articleKey)!)).toEqual(article);
+
+      const retried = await upload();
+      expect(retried.status).toBe(200);
+      expect(await retried.json()).toEqual({ success: true });
+      const image = await eyecatch();
+      expect(image.status).toBe(200);
+      expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
+      const completed = await pendingEyecatches();
+      expect(completed.status).toBe(200);
+      expect(await completed.json()).toEqual({ articles: [] });
+      expect(JSON.parse(store.get(articleKey)!)).toEqual({ ...article, hasEyecatch: true });
+    });
+
+    it('同じ画像を2回アップロードしても画像のバイト列と記事の既存フィールドを維持する', async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await upload();
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ success: true });
+        const image = await eyecatch();
+        expect(image.status).toBe(200);
+        expect(image.headers.get('Content-Type')).toBe('image/png');
+        expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
+        expect(store.get(imageKey)).toBe(mockEyecatchData);
+        expect(JSON.parse(store.get(articleKey)!)).toEqual({ ...article, hasEyecatch: true });
+        const pending = await pendingEyecatches();
+        expect(pending.status).toBe(200);
+        expect(await pending.json()).toEqual({ articles: [] });
+      }
+    });
+
+    it('Cookie認証がない場合は保存せずリダイレクトする', async () => {
+      const response = await upload(uploadBody, { Cookie: '' });
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location')).toBe('http://example.com/');
+      expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
+    });
+
+    it('APIキーが不正な場合は保存せず401を返す', async () => {
+      const response = await upload(uploadBody, { 'X-API-Key': 'invalid' });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'Invalid API key' });
+      expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
+    });
+
+    it.each([
+      { imageData: mockEyecatchData },
+      { id: article.id }
+    ])('必須パラメータが不足する場合は保存せず400を返す: %j', async body => {
+      const response = await upload(JSON.stringify(body));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'ID and image data are required' });
+      expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
+    });
+
+    it('リクエストのJSONが不正な場合は保存せず500を返す', async () => {
+      const response = await upload('{');
+      expect(response.status).toBe(500);
+      expect(await response.json()).toMatchObject({ error: 'Failed to upload eyecatch' });
+      expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
+    });
+
+    it('記事が存在しない場合は画像を保存せず404を返す', async () => {
+      store.clear();
+      const response = await upload();
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: 'Article not found' });
+      expect(store.size).toBe(0);
+      expect((await eyecatch()).status).toBe(404);
+    });
+
+    it('記事のJSONが不正な場合は画像を保存せず500を返す', async () => {
+      store.set(articleKey, '{');
+      const response = await upload();
+      expect(response.status).toBe(500);
+      expect(await response.json()).toMatchObject({ error: 'Failed to upload eyecatch' });
+      expect(store).toEqual(new Map([[articleKey, '{']]));
+      expect((await eyecatch()).status).toBe(404);
+    });
+  });
+
   describe('認証なしでアクセスできるエンドポイント', () => {
     it('/related_articles エンドポイントは認証なしでアクセスできる', async () => {
       const request = new Request('http://example.com/related_articles?id=test-article-1');

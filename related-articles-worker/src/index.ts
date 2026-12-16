@@ -648,10 +648,12 @@ export default {
 				}
 
 				const article = JSON.parse(articleData);
-				article.hasEyecatch = true;
-				await env.EYECATCH_STORE.put(articleKey, JSON.stringify(article));
 
 				await env.EYECATCH_STORE.put(`eyecatch:${data.id}`, data.imageData);
+
+				// 記事データを更新
+				article.hasEyecatch = true;
+				await env.EYECATCH_STORE.put(articleKey, JSON.stringify(article));
 
 				return new Response(JSON.stringify({ success: true }), {
 					headers: {
