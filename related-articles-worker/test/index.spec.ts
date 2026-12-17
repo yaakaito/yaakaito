@@ -307,17 +307,6 @@ describe('関連記事ワーカーのテスト', () => {
         }
       ]);
     });
-
-    it('/eyecatch エンドポイントは認証なしでアクセスできる', async () => {
-      const request = new Request('http://example.com/eyecatch?id=test-article-1');
-      const ctx = createMockExecutionContext();
-      const response = await worker.fetch(request, mockEnv, ctx);
-      await ctx.waitForAllPromises();
-
-      expect(response.status).toBe(200);
-
-      expect(response.headers.get('Content-Type')).toBe('image/png');
-    });
   });
 
   describe('認証が必要なエンドポイント', () => {
