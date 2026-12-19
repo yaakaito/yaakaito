@@ -620,10 +620,13 @@ export default {
 				});
 			}
 
+			let data: unknown;
 			try {
-				const data = await request.json() as { id: string, imageData: string };
+				data = await request.json();
 
-				if (!data.id || !data.imageData) {
+				if (typeof data !== "object" || data === null || Array.isArray(data) ||
+					!("id" in data) || typeof data.id !== "string" || !data.id ||
+					!("imageData" in data) || typeof data.imageData !== "string" || !data.imageData) {
 					return new Response(JSON.stringify({ error: "ID and image data are required" }), {
 						status: 400,
 						headers: {
@@ -633,6 +636,18 @@ export default {
 					});
 				}
 
+				atob(data.imageData);
+			} catch {
+				return new Response(JSON.stringify({ error: "Invalid JSON or image data" }), {
+					status: 400,
+					headers: {
+						"Content-Type": "application/json",
+						...corsHeaders
+					}
+				});
+			}
+
+			try {
 				// 記事データを取得
 				const articleKey = `article:${data.id}`;
 				const articleData = await env.EYECATCH_STORE.get(articleKey);
