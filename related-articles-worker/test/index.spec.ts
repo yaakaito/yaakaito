@@ -238,19 +238,79 @@ describe('関連記事ワーカーのテスト', () => {
     });
 
     it.each([
+      null,
+      [],
+      42,
+      true,
+      'invalid',
+      {},
       { imageData: mockEyecatchData },
-      { id: article.id }
-    ])('必須パラメータが不足する場合は保存せず400を返す: %j', async body => {
-      const response = await upload(JSON.stringify(body));
+      { id: article.id },
+      { id: '', imageData: mockEyecatchData },
+      { id: article.id, imageData: '' },
+      { id: 1, imageData: mockEyecatchData },
+      { id: article.id, imageData: {} },
+      { id: article.id, imageData: '!!!' }
+    ])('入力が不正な場合はKVにアクセスせず400を返し、記事と画像を保持する: %j', async body => {
+      for (const hasEyecatch of [false, true]) {
+        if (hasEyecatch) expect((await upload()).status).toBe(200);
+        const saved = new Map(store);
+        vi.mocked(env.EYECATCH_STORE.get).mockClear();
+        vi.mocked(env.EYECATCH_STORE.put).mockClear();
+        vi.mocked(env.EYECATCH_STORE.list).mockClear();
+
+        const response = await upload(JSON.stringify(body));
+        expect(response.status).toBe(400);
+        expect(response.headers.get('Content-Type')).toBe('application/json');
+        expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+        expect(env.EYECATCH_STORE.get).not.toHaveBeenCalled();
+        expect(env.EYECATCH_STORE.put).not.toHaveBeenCalled();
+        expect(env.EYECATCH_STORE.list).not.toHaveBeenCalled();
+        expect(store).toEqual(saved);
+
+        const pending = await pendingEyecatches();
+        expect(pending.status).toBe(200);
+        expect(await pending.json()).toEqual({
+          articles: hasEyecatch ? [] : [{ id: article.id, content: `${article.content}...` }]
+        });
+        const image = await eyecatch();
+        expect(image.status).toBe(hasEyecatch ? 200 : 404);
+        if (hasEyecatch) {
+          expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
+        }
+      }
+    });
+
+    it('リクエストのJSONが不正な場合はKVにアクセスせず400を返す', async () => {
+      const response = await upload('{');
       expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({ error: 'ID and image data are required' });
+      expect(env.EYECATCH_STORE.get).not.toHaveBeenCalled();
+      expect(env.EYECATCH_STORE.put).not.toHaveBeenCalled();
+      expect(env.EYECATCH_STORE.list).not.toHaveBeenCalled();
       expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
     });
 
-    it('リクエストのJSONが不正な場合は保存せず500を返す', async () => {
-      const response = await upload('{');
+    it.each([
+      mockEyecatchData.replace(/=+$/, ''),
+      ` \t${mockEyecatchData.slice(0, 20)}\r\n${mockEyecatchData.slice(20)} `,
+      ' \t\r\n'
+    ])('取得側で復号できるBase64は元の文字列を保存し、同じバイト列を返す: %j', async imageData => {
+      const response = await upload(JSON.stringify({ id: article.id, imageData }));
+      expect(response.status).toBe(200);
+      expect(store.get(imageKey)).toBe(imageData);
+      const image = await eyecatch();
+      expect(image.status).toBe(200);
+      expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(imageData, 'base64')));
+      expect(JSON.parse(store.get(articleKey)!)).toEqual({ ...article, hasEyecatch: true });
+      expect(await (await pendingEyecatches()).json()).toEqual({ articles: [] });
+    });
+
+    it('記事の取得に失敗した場合は画像とフラグを保存せず500を返す', async () => {
+      vi.mocked(env.EYECATCH_STORE.get).mockRejectedValueOnce(new Error('記事取得失敗'));
+      const response = await upload();
       expect(response.status).toBe(500);
       expect(await response.json()).toMatchObject({ error: 'Failed to upload eyecatch' });
+      expect(env.EYECATCH_STORE.put).not.toHaveBeenCalled();
       expect(store).toEqual(new Map([[articleKey, JSON.stringify(article)]]));
     });
 
