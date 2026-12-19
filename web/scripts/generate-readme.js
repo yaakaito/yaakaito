@@ -47,4 +47,7 @@ ${notes.map(post => `- ${post.emoji} [${post.title}](${post.url}) - ${new Date(p
   await writeFile('../README.md', readme);
 }
 
-generateReadme().catch(console.error);
+generateReadme().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
