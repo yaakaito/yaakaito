@@ -334,18 +334,19 @@ describe('関連記事ワーカーのテスト', () => {
   });
 
   describe('認証なしでアクセスできるエンドポイント', () => {
-    it('/related_articles エンドポイントは認証なしでアクセスできる', async () => {
-      const request = new Request('http://example.com/related_articles?id=test-article-1');
+    it('/related_articles の応答は認証なしでブログから読み取れる', async () => {
+      const request = new Request('http://example.com/related_articles?id=test-article-1', {
+        headers: { Origin: 'https://yaakai.to' }
+      });
       const ctx = createMockExecutionContext();
       const response = await worker.fetch(request, mockEnv, ctx);
       await ctx.waitForAllPromises();
 
       expect(response.status).toBe(200);
+      expect(['https://yaakai.to', '*']).toContain(response.headers.get('Access-Control-Allow-Origin'));
 
       const responseData = await response.json() as { articles: any[] };
 
-      expect(responseData).toHaveProperty('articles');
-      expect(Array.isArray(responseData.articles)).toBe(true);
       expect(responseData.articles.map(({ id, url, title, emoji }) => ({ id, url, title, emoji }))).toEqual([
         {
           id: 'test-article-2',
