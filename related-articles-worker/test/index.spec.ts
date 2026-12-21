@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Miniflare } from 'miniflare';
 import worker from '../src';
 import type { Env } from '../src';
 
@@ -110,6 +111,92 @@ const createMockExecutionContext = () => {
 };
 
 describe('関連記事ワーカーのテスト', () => {
+  it('画像作成済みの記事を再登録すると画像を維持し、検索用の記事情報を更新する', async () => {
+    const miniflare = new Miniflare({
+      modules: true,
+      script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
+      kvNamespaces: ['EYECATCH_STORE']
+    });
+    const previousCaches = globalThis.caches;
+
+    try {
+      const indexedArticles = new Map<string, VectorizeVector['metadata']>();
+      const env: Env = {
+        ...mockEnv,
+        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE'),
+        AI: { run: vi.fn().mockResolvedValue({ data: [[0.1, 0.2, 0.3]] }) } as any,
+        VECTORIZE: {
+          upsert: async (vectors: VectorizeVector[]) => {
+            for (const vector of vectors) {
+              indexedArticles.set(vector.id, structuredClone(vector.metadata));
+            }
+            return { mutationId: 'test-mutation' };
+          }
+        } as any
+      };
+      (globalThis as any).caches = await miniflare.getCaches();
+      const article = {
+        id: 'reregistered-article',
+        url: 'https://example.com/reregistered-article',
+        title: '更新前の記事',
+        emoji: '🚀',
+        content: '更新前の本文です。'
+      };
+      const register = (data: typeof article) => worker.fetch(new Request('http://example.com/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': env.API_KEY },
+        body: JSON.stringify(data)
+      }), env, createMockExecutionContext());
+      const pendingEyecatches = () => worker.fetch(new Request('http://example.com/pending_eyecatches', {
+        headers: { Cookie: `apiKey=${env.API_KEY}` }
+      }), env, createMockExecutionContext());
+
+      const registered = await register(article);
+      expect(registered.status).toBe(200);
+      expect(await registered.json()).toEqual({ success: true });
+      const pending = await pendingEyecatches();
+      expect(pending.status).toBe(200);
+      expect(await pending.json()).toEqual({
+        articles: [{ id: article.id, content: `${article.content}...` }]
+      });
+
+      const uploaded = await worker.fetch(new Request('http://example.com/upload_eyecatch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `apiKey=${env.API_KEY}`,
+          'X-API-Key': env.API_KEY
+        },
+        body: JSON.stringify({ id: article.id, imageData: mockEyecatchData })
+      }), env, createMockExecutionContext());
+      expect(uploaded.status).toBe(200);
+      expect(await uploaded.json()).toEqual({ success: true });
+      const completed = await pendingEyecatches();
+      expect(completed.status).toBe(200);
+      expect(await completed.json()).toEqual({ articles: [] });
+
+      const updatedArticle = { ...article, title: '更新後の記事', content: '更新後の本文です。' };
+      const reregistered = await register(updatedArticle);
+      expect(reregistered.status).toBe(200);
+      expect(await reregistered.json()).toEqual({ success: true });
+      const stillCompleted = await pendingEyecatches();
+      expect(stillCompleted.status).toBe(200);
+      expect(await stillCompleted.json()).toEqual({ articles: [] });
+      const image = await worker.fetch(new Request(`http://example.com/eyecatch?id=${article.id}`), env, createMockExecutionContext());
+      expect(image.status).toBe(200);
+      expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
+      expect(indexedArticles.get(article.id)).toEqual({
+        url: updatedArticle.url,
+        title: updatedArticle.title,
+        emoji: updatedArticle.emoji,
+        content: updatedArticle.content
+      });
+    } finally {
+      (globalThis as any).caches = previousCaches;
+      await miniflare.dispose();
+    }
+  });
+
   describe('アイキャッチのアップロード', () => {
     const article = { ...mockArticleData, hasEyecatch: false };
     const articleKey = `article:${article.id}`;
