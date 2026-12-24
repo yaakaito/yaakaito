@@ -8,20 +8,17 @@ async function fetchOgpData(url) {
     const html = await response.text();
     const ogpData = { url };
 
-    // タイトル取得パターンの拡張
     let ogTitleMatch = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                       html.match(/<meta\s+content=["']([^"']+)["']\s+property=["']og:title["']\s*\/?>/i) ||
                       html.match(/<meta\s+name=["']twitter:title["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                       html.match(/<meta\s+content=["']([^"']+)["']\s+name=["']twitter:title["']\s*\/?>/i) ||
                       html.match(/<title>([^<]+)<\/title>/i);
 
-    // H1タグからタイトル取得（最終フォールバック）
     if (!ogTitleMatch) {
       const h1Match = html.match(/<h1[^>]*>([^<]+)<\/h1>/i);
       if (h1Match) ogTitleMatch = h1Match;
     }
 
-    // 説明文取得パターンの拡張
     const ogDescriptionMatch = html.match(/<meta\s+property=["']og:description["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                               html.match(/<meta\s+content=["']([^"']+)["']\s+property=["']og:description["']\s*\/?>/i) ||
                               html.match(/<meta\s+name=["']twitter:description["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
@@ -29,7 +26,6 @@ async function fetchOgpData(url) {
                               html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                               html.match(/<meta\s+content=["']([^"']+)["']\s+name=["']description["']\s*\/?>/i);
 
-    // 画像取得パターンの拡張
     let ogImageMatch = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                       html.match(/<meta\s+content=["']([^"']+)["']\s+property=["']og:image["']\s*\/?>/i) ||
                       html.match(/<meta\s+name=["']og:image["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
@@ -37,13 +33,11 @@ async function fetchOgpData(url) {
                       html.match(/<meta\s+name=["']twitter:image["']\s+content=["']([^"']+)["']\s*\/?>/i) ||
                       html.match(/<meta\s+content=["']([^"']+)["']\s+name=["']twitter:image["']\s*\/?>/i) ||
                       html.match(/<link\s+rel=["']image_src["']\s+href=["']([^"']+)["']\/?>/i);
-    // 画像が見つからない場合は最初のimgタグを使用（最終フォールバック）
     if (!ogImageMatch) {
       const imgMatch = html.match(/<img\s+[^>]*src=["']([^"']+)["'][^>]*>/i);
       if (imgMatch) ogImageMatch = imgMatch;
     }
 
-    // 相対パスの画像URLを絶対パスに変換
     if (ogImageMatch && ogImageMatch[1]) {
       const imageUrl = ogImageMatch[1];
       if (imageUrl.startsWith('/') || (!imageUrl.startsWith('http') && !imageUrl.startsWith('//'))) {
@@ -58,7 +52,6 @@ async function fetchOgpData(url) {
     if (ogDescriptionMatch) ogpData.description = ogDescriptionMatch[1].trim();
     if (ogImageMatch) ogpData.image = ogImageMatch[1].trim();
 
-    // タイトルがない場合はURLからドメイン名を抽出してタイトルとして使用
     if (!ogpData.title) {
       try {
         const urlObj = new URL(url);
@@ -71,7 +64,6 @@ async function fetchOgpData(url) {
     return ogpData;
   } catch (error) {
     console.error(`Error fetching OGP data for ${url}:`, error);
-    // エラーが発生した場合でも最低限の情報を返す
     return {
       url,
       title: new URL(url).hostname,
@@ -81,7 +73,6 @@ async function fetchOgpData(url) {
 }
 
 function createOgpCard(url, ogpData) {
-  // URLからドメイン名を取得（ホスト部分の表示用）
   let domain = '';
   try {
     const urlObj = new URL(url);
@@ -112,7 +103,6 @@ function createOgpCard(url, ogpData) {
     ]),
   ]);
 
-  // カードを含むdivを返す（スタイル要素なし）
   return h('div', { class: 'ogp-card-wrapper' }, [card]);
 }
 
@@ -120,7 +110,6 @@ function remarkOgpCard() {
   return async (tree) => {
     const promises = [];
 
-    // 単一のリンクを処理する関数
     const processNode = (node, url) => {
       const promise = fetchOgpData(url).then((ogpData) => {
         const card = createOgpCard(url, ogpData);
@@ -133,18 +122,14 @@ function remarkOgpCard() {
       promises.push(promise);
     };
 
-    // 単独のパラグラフ内のリンクを処理
     visit(tree, 'paragraph', (node) => {
-      // パラグラフが単一のリンクのみを含む場合
       if (node.children.length === 1 && node.children[0].type === 'link') {
         const url = node.children[0].url;
         processNode(node, url);
       }
     });
 
-    // リスト内のリンクを処理
     visit(tree, 'list', (node) => {
-      // すべての項目がリンクのみを含むパラグラフなら、カードリストに置き換える
       if (node.children.every((listItem) =>
           listItem.children.length === 1 &&
           listItem.children[0].type === 'paragraph' &&
@@ -160,7 +145,6 @@ function remarkOgpCard() {
           urls.map((url) =>
             fetchOgpData(url).catch(error => {
               console.error(`Error fetching OGP data for ${url}:`, error);
-              // エラー時はフォールバックデータを返す
               return {
                 url,
                 title: new URL(url).hostname,
@@ -169,9 +153,7 @@ function remarkOgpCard() {
             })
           )
         ).then((ogpDataList) => {
-          // カードのリストを作成（スタイルを含まない）
           const cardComponents = ogpDataList.map((ogpData) => {
-            // URLからドメイン名を取得
             let domain = '';
             try {
               const urlObj = new URL(ogpData.url);
@@ -205,7 +187,6 @@ function remarkOgpCard() {
             ]);
           });
 
-          // カードリストをラップしたHTML要素を作成（スタイル要素なし）
           node.type = 'html';
           node.value = toHtml(
             h('div', { class: 'ogp-card-list-container' }, [
@@ -221,7 +202,6 @@ function remarkOgpCard() {
       }
     });
 
-    // すべてのOGPデータ取得を待機
     try {
       await Promise.all(promises);
     } catch (error) {
