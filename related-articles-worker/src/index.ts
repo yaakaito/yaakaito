@@ -62,7 +62,6 @@ export default {
 			});
 		}
 
-		// APIキー検証エンドポイント
 		if (path === "/validate_api_key" && request.method === "POST") {
 			const apiKey = request.headers.get('X-API-Key');
 			if (apiKey === env.API_KEY) {
@@ -148,7 +147,6 @@ export default {
 			}
 		}
 
-		// キャッシュパージエンドポイント
 		if (path === "/purge_cache" && request.method === "POST") {
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
@@ -184,7 +182,6 @@ export default {
 			}
 		}
 
-		// 関連記事取得エンドポイント
 		if (path === "/related_articles" && request.method === "GET") {
 			const id = url.searchParams.get("id");
 			if (!id) {
@@ -210,7 +207,6 @@ export default {
 					return newResponse;
 				}
 
-				// 指定されたIDの記事のベクトルを取得
 				const sourceVectors = await env.VECTORIZE.getByIds([id]);
 				if (sourceVectors.length === 0) {
 					return new Response(JSON.stringify({ error: "Article not found" }), {
@@ -222,7 +218,6 @@ export default {
 					});
 				}
 
-				// 類似記事を検索
 				const matches = await env.VECTORIZE.query(sourceVectors[0].values, {
 					topK: 4,
 					returnValues: false,
@@ -277,7 +272,6 @@ export default {
 			"search": { animal: "butterfly", backgroundColor: "#A5C9C1" },
 		};
 
-		// アイキャッチ画像生成エンドポイント
 		if (path === "/create_eyecatch" && request.method === "POST") {
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
@@ -303,7 +297,6 @@ export default {
 				const customPrompt = data.customPrompt;
 				const requestedBackgroundColor = data.backgroundColor;
 
-				// IDが指定されている場合は、KVから記事の内容を取得
 				if (id && !content) {
 					const articleData = await env.EYECATCH_STORE.get(`article:${id}`);
 					if (!articleData) {
@@ -330,7 +323,6 @@ export default {
 					});
 				}
 
-				// ステップ1: 記事からキーワードを抽出
 				const keywordExtractionPrompt = `
 		あなたは与えられた記事から重要なキーワードを抽出するアシスタントです。
 		以下の記事を分析し、画像生成に役立つ特に重要なキーワードを**10個**抽出してください。
@@ -348,16 +340,12 @@ export default {
 				const extractedKeywords = keywordResponse.response.trim().split(',').map(keyword => keyword.trim()).slice(0, 10);
 				console.log('抽出されたキーワード:', extractedKeywords.join(', '));
 
-				// ステップ2: キーワードの出現頻度と関連性を分析
 				const normalizedKeywords = extractedKeywords.map(keyword => keyword.toLowerCase());
 
-				// 技術キーワードの出現回数をカウント
 				const keywordCounts: Record<string, number> = {};
 				const techKeywords = Object.keys(techAnimalMap);
 
-				// 各技術キーワードについて、抽出されたキーワードに含まれるか確認
 				for (const techKeyword of techKeywords) {
-					// 完全一致または部分一致をカウント
 					const exactMatches = normalizedKeywords.filter(keyword => keyword === techKeyword).length;
 					const partialMatches = normalizedKeywords.filter(keyword =>
 						keyword.includes(techKeyword) || techKeyword.includes(keyword)
@@ -368,8 +356,7 @@ export default {
 
 				console.log('キーワード出現回数:', keywordCounts);
 
-				// 最も関連性の高いキーワードを特定
-				let selectedTechKeyword = "cloudflare"; // デフォルト値
+				let selectedTechKeyword = "cloudflare";
 				let maxCount = 0;
 
 				for (const [techKeyword, count] of Object.entries(keywordCounts)) {
@@ -379,7 +366,6 @@ export default {
 					}
 				}
 
-				// 出現回数が0の場合（マッチするキーワードがない場合）、コンテンツの内容から最適なキーワードを推定
 				if (maxCount === 0) {
 					const keywordSelectionPrompt = `
 		あなたは与えられた記事の内容から、最も関連性の高い技術カテゴリを選択するアシスタントです。
@@ -406,7 +392,6 @@ export default {
 
 				console.log('選択された技術キーワード:', selectedTechKeyword);
 
-				// 選択されたキーワードに対応する動物と背景色を取得
 				let animal, backgroundColor;
 				let characterDescription: string;
 
@@ -415,39 +400,32 @@ export default {
 					// カスタムプロンプトの場合、animalは使用しないので設定しない
 					animal = null;
 				} else if (requestedAnimal) {
-					// リクエストで動物が指定されている場合はそれを使用
 					const isValidAnimal = Object.values(techAnimalMap).some(item => item.animal === requestedAnimal);
 
 					if (isValidAnimal) {
 						animal = requestedAnimal;
 						characterDescription = `${animal} character`;
 					} else {
-						// 無効な動物の場合はデフォルトを使用
 						const defaultMapping = techAnimalMap[selectedTechKeyword as keyof typeof techAnimalMap];
 						animal = defaultMapping.animal;
 						characterDescription = `${animal} character`;
 					}
 				} else {
-					// 動物が指定されていない場合は技術キーワードから取得
 					const mapping = techAnimalMap[selectedTechKeyword as keyof typeof techAnimalMap];
 					animal = mapping.animal;
 					characterDescription = `${animal} character`;
 				}
 
-				// 背景色の決定
 				if (requestedBackgroundColor) {
 					backgroundColor = requestedBackgroundColor;
 				} else {
-					// 指定されていない場合は技術キーワードから取得
 					backgroundColor = techAnimalMap[selectedTechKeyword as keyof typeof techAnimalMap].backgroundColor;
 				}
 
-				// ステップ3: OpenAIのDALL·E 3を使って画像を生成
 				const openai = new OpenAI({
 					apiKey: env.OPENAI_API_KEY,
 				});
 
-				// 抽出されたキーワードをカンマ区切りの文字列に変換
 				const keywordsString = extractedKeywords.join(', ');
 
 				const generateImagePromises = Array(5).fill(null).map(async (_, index) => {
@@ -489,10 +467,9 @@ export default {
 
 				console.log('生成された画像数:', imageDataArray.length);
 
-				// 画像データをBase64エンコードして返す
 				return new Response(JSON.stringify({
 					success: true,
-					images: imageDataArray, // 複数の画像を配列として返す
+					images: imageDataArray,
 					keywords: keywordsString,
 					selectedTechKeyword,
 					animal,
@@ -518,7 +495,6 @@ export default {
 			}
 		}
 
-		// アイキャッチ画像処理エンドポイント
 		if (path === "/process_eyecatch" && request.method === "POST") {
 			try {
 				const data = await request.json() as ImageProcessingRequest;
@@ -567,14 +543,11 @@ export default {
 			}
 		}
 
-		// アイキャッチのない記事一覧を取得するエンドポイント
 		if (path === "/pending_eyecatches" && request.method === "GET") {
 			try {
-				// KVからすべてのキーをリスト
 				const keys = await env.EYECATCH_STORE.list({ prefix: "article:" });
 				const pendingArticles = [];
 
-				// 各記事を取得し、アイキャッチがないものをフィルタリング
 				for (const key of keys.keys) {
 					const articleData = await env.EYECATCH_STORE.get(key.name);
 					if (articleData) {
@@ -582,7 +555,7 @@ export default {
 						if (!article.hasEyecatch) {
 							pendingArticles.push({
 								id: article.id,
-								content: article.content.substring(0, 100) + "..." // 内容は一部だけ表示
+								content: article.content.substring(0, 100) + "..."
 							});
 						}
 					}
@@ -608,7 +581,6 @@ export default {
 			}
 		}
 
-		// アイキャッチ画像をアップロードするエンドポイント
 		if (path === "/upload_eyecatch" && request.method === "POST") {
 			if (!validateApiKey(request)) {
 				return new Response(JSON.stringify({ error: "Invalid API key" }), {
@@ -648,7 +620,6 @@ export default {
 			}
 
 			try {
-				// 記事データを取得
 				const articleKey = `article:${data.id}`;
 				const articleData = await env.EYECATCH_STORE.get(articleKey);
 
@@ -666,7 +637,6 @@ export default {
 
 				await env.EYECATCH_STORE.put(`eyecatch:${data.id}`, data.imageData);
 
-				// 記事データを更新
 				article.hasEyecatch = true;
 				await env.EYECATCH_STORE.put(articleKey, JSON.stringify(article));
 
@@ -690,7 +660,6 @@ export default {
 			}
 		}
 
-		// アイキャッチ画像を取得するエンドポイント
 		if (path === "/eyecatch" && request.method === "GET") {
 			const id = url.searchParams.get("id");
 			if (!id) {
@@ -704,7 +673,6 @@ export default {
 			}
 
 			try {
-				// アイキャッチ画像を取得
 				const imageData = await env.EYECATCH_STORE.get(`eyecatch:${id}`);
 
 				if (!imageData) {
