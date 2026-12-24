@@ -1,4 +1,3 @@
-// グローバル変数
 let originalImageData = null;
 let imageCanvas = null;
 let imageCtx = null;
@@ -21,7 +20,6 @@ let showGrid = true; // グリッド表示の状態（デフォルトは表示�
 let selectedScale = 8; // 画像の倍率（デフォルトは8x）
 let selectedBgColors = new Set(); // 背景色として選択された色のセット
 
-// 画像アップロード処理
 function handleImageUpload(file) {
     return new Promise((resolve, reject) => {
         if (!file) {
@@ -65,7 +63,6 @@ function handleImageUpload(file) {
     });
 }
 
-// アップロードされた画像のプレビュー表示
 function setupUploadPreview() {
     const uploadImageFile = document.getElementById('uploadImageFile');
     const uploadedImagePreview = document.getElementById('uploadedImagePreview');
@@ -87,7 +84,6 @@ function setupUploadPreview() {
     }
 }
 
-// キャンバスの初期化
 function initializeCanvas(imageSrc) {
     imageCanvas = document.getElementById('imageCanvas');
     gridCanvas = document.getElementById('gridCanvas');
@@ -123,7 +119,6 @@ function initializeCanvas(imageSrc) {
     img.src = imageSrc;
 }
 
-// 最終出力用キャンバスの初期化
 function initializeFinalCanvas() {
     finalCanvas = document.getElementById('finalCanvas');
     if (!finalCanvas) return;
@@ -145,7 +140,6 @@ function initializeFinalCanvas() {
     setupFinalCanvasEvents();
 }
 
-// 処理済み画像を最終キャンバスに描画
 function drawImageOnFinalCanvas() {
     if (!finalCanvas || !finalCtx || !processedCanvas || !processedImageData) return;
 
@@ -230,7 +224,6 @@ function drawImageOnFinalCanvas() {
     }
 }
 
-// キャンバスのクリックイベントを設定
 function setupCanvasClickEvents() {
     const canvas = document.getElementById('processedCanvas');
     if (!canvas) return;
@@ -249,9 +242,6 @@ function setupCanvasClickEvents() {
         const offsetX = parseInt(document.getElementById('offsetXSlider').value);
         const offsetY = parseInt(document.getElementById('offsetYSlider').value);
 
-        // グリッドに合わせた座標を計算
-        // 修正: オフセットを考慮してグリッドの位置を正確に計算
-        // クリックした位置がどのグリッドセルに属するかを計算
         const gridCol = Math.floor((x - offsetX) / gridSize);
         const gridRow = Math.floor((y - offsetY) / gridSize);
 
@@ -294,47 +284,38 @@ function setupCanvasClickEvents() {
     });
 }
 
-// 編集履歴に現在の状態を保存
 function saveToHistory() {
     if (!processedCanvas || !processedCtx || !processedImageData) return;
 
-    // 現在の画像データのコピーを作成
     const imageDataCopy = new ImageData(
         new Uint8ClampedArray(processedImageData.data),
         processedImageData.width,
         processedImageData.height
     );
 
-    // 履歴に追加
     editHistory.push(imageDataCopy);
 
-    // 履歴が最大数を超えたら古いものを削除
     if (editHistory.length > MAX_HISTORY) {
         editHistory.shift();
     }
 }
 
-// 編集履歴から前の状態に戻す
 function undo() {
     if (editHistory.length === 0) return;
 
-    // 履歴から最新の状態を取得
     const previousState = editHistory.pop();
 
-    // キャンバスに適用
     processedCtx.putImageData(previousState, 0, 0);
     processedImageData = previousState;
 
     // 最終キャンバスも更新
     drawImageOnFinalCanvas();
 
-    // 履歴がなくなったらUndoボタンを非表示
     if (editHistory.length === 0) {
         document.getElementById('undoButton').style.display = 'none';
     }
 }
 
-// 塗りつぶし処理（フラッドフィル）
 function floodFill(startX, startY, fillColor) {
     if (!processedCanvas || !processedCtx || !processedImageData) return;
 
@@ -390,7 +371,6 @@ function floodFill(startX, startY, fillColor) {
     }
 }
 
-// 最終キャンバス関連のイベントを設定
 function setupFinalCanvasEvents() {
     // 倍率選択の処理
     const scaleSelector = document.getElementById('scaleSelector');
@@ -567,7 +547,6 @@ function setupFinalCanvasEvents() {
     }
 }
 
-// 背景色パレットを更新する関数
 function updateBgColorPalette() {
     const bgColorPalette = document.getElementById('bgColorPalette');
     if (!bgColorPalette) return;
@@ -616,7 +595,6 @@ function updateBgColorPalette() {
     bgColorPalette.appendChild(selectionInfo);
 }
 
-// 選択した背景色を適用する関数
 function applySelectedBgColors() {
     // 選択された色がない場合は警告を表示
     if (selectedBgColors.size === 0) {
@@ -678,7 +656,6 @@ function applySelectedBgColors() {
     alert(`背景色の適用が完了しました。画像の約${percentage}%が背景色に置き換えられました。`);
 }
 
-// 倍率を適用する関数
 function applyScaleToFinalCanvas() {
     if (!processedCanvas || !finalCanvas) return;
 
@@ -710,7 +687,6 @@ function applyScaleToFinalCanvas() {
     drawImageOnFinalCanvas();
 }
 
-// グリッドの描画
 function drawGrid(targetCanvas = 'original') {
     const isOriginal = targetCanvas === 'original';
     const canvas = isOriginal ? imageCanvas : processedCanvas;
@@ -757,7 +733,6 @@ function drawGrid(targetCanvas = 'original') {
     }
 }
 
-// グリッド表示の切り替え
 function toggleGrid() {
     showGrid = !showGrid;
 
@@ -776,7 +751,6 @@ function toggleGrid() {
     drawGrid('processed');
 }
 
-// 画像処理
 function processImage() {
     if (!imageCanvas || !imageCtx || !originalImageData) return;
 
@@ -946,7 +920,6 @@ function processImage() {
     initializeFinalCanvas();
 }
 
-// 色パレットの表示
 function displayColorPalette(colors) {
     const paletteContainer = document.getElementById('colorPalette');
     if (!paletteContainer) return;
@@ -987,7 +960,6 @@ function displayColorPalette(colors) {
     updateBgColorPalette();
 }
 
-// ツール選択ボタンのイベント設定
 function setupToolButtons() {
     const dotToolButton = document.getElementById('dotToolButton');
     const fillToolButton = document.getElementById('fillToolButton');
@@ -1020,7 +992,6 @@ function setupToolButtons() {
     }
 }
 
-// 色の数を減らす処理
 function reduceColors(colors, cornerColors) {
     // 黒色は必ず残す
     const blackColor = '#000000';
@@ -1111,7 +1082,6 @@ function reduceColors(colors, cornerColors) {
     return reducedColors;
 }
 
-// 最も近い色を見つける
 function findClosestColor(targetColor, colorPalette) {
     let minDistance = Infinity;
     let closestColor = colorPalette[0];
@@ -1127,7 +1097,6 @@ function findClosestColor(targetColor, colorPalette) {
     return closestColor;
 }
 
-// 色の距離を計算（ユークリッド距離）
 function colorDistance(color1, color2) {
     const [r1, g1, b1] = hexToRgb(color1);
     const [r2, g2, b2] = hexToRgb(color2);
@@ -1251,7 +1220,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// アイキャッチとして保存ボタンのイベントリスナーを設定
 document.addEventListener('DOMContentLoaded', () => {
     const uploadEyecatchButton = document.getElementById('uploadEyecatchButton');
     const uploadStatus = document.getElementById('uploadStatus');
@@ -1263,11 +1231,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // ボタンを無効化
             uploadEyecatchButton.disabled = true;
             uploadEyecatchButton.textContent = 'アップロード中...';
 
-            // ステータス表示を初期化
             uploadStatus.style.display = 'block';
             uploadStatus.style.backgroundColor = '#f0f9ff';
             uploadStatus.style.color = '#0066cc';
@@ -1275,29 +1241,23 @@ document.addEventListener('DOMContentLoaded', () => {
             uploadStatus.textContent = 'アイキャッチ画像をアップロード中...';
 
             try {
-                // 画像データを取得
                 const imageData = finalCanvas.toDataURL('image/png').split(',')[1];
 
-                // 記事IDを取得
                 let articleId = window.generatedForArticleId;
 
-                // APIキーを取得
                 const apiKey = getApiKeyFromCookie();
                 if (!apiKey) {
                     throw new Error('APIキーが必要です。ログインしてください。');
                 }
 
                 if (!articleId) {
-                    // 記事IDがない場合は警告
                     uploadStatus.style.backgroundColor = '#fff9e6';
                     uploadStatus.style.color = '#b45309';
                     uploadStatus.style.border = '1px solid #fde68a';
                     uploadStatus.textContent = '警告: 記事IDが見つかりません。直接入力した内容から生成された画像です。';
 
-                    // 3秒後に確認ダイアログを表示
                     await new Promise(resolve => setTimeout(resolve, 3000));
 
-                    // 確認ダイアログ
                     const userInput = prompt('アップロード先の記事IDを入力してください:');
                     if (!userInput) {
                         throw new Error('アップロードがキャンセルされました');
@@ -1305,7 +1265,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     articleId = userInput.trim();
                 }
 
-                // アップロードリクエスト
                 const response = await fetch('/upload_eyecatch', {
                     method: 'POST',
                     headers: {
@@ -1324,13 +1283,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(result.error || 'アップロードに失敗しました');
                 }
 
-                // 成功メッセージ
                 uploadStatus.style.backgroundColor = '#f0fdf4';
                 uploadStatus.style.color = '#166534';
                 uploadStatus.style.border = '1px solid #bbf7d0';
                 uploadStatus.textContent = `アイキャッチ画像が記事ID: ${articleId} に正常にアップロードされました！`;
 
-                // プレビューリンクを追加
                 const previewLink = document.createElement('a');
                 previewLink.href = `/eyecatch?id=${articleId}`;
                 previewLink.target = '_blank';
@@ -1341,13 +1298,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 uploadStatus.appendChild(previewLink);
 
             } catch (error) {
-                // エラーメッセージ
                 uploadStatus.style.backgroundColor = '#fef2f2';
                 uploadStatus.style.color = '#b91c1c';
                 uploadStatus.style.border = '1px solid #fecaca';
                 uploadStatus.textContent = `エラー: ${error.message}`;
             } finally {
-                // ボタンを再有効化
                 uploadEyecatchButton.disabled = false;
                 uploadEyecatchButton.textContent = 'アイキャッチとして保存';
             }
