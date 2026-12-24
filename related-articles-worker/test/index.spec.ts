@@ -32,6 +32,16 @@ const mockEnv: Env = {
     }]),
     query: vi.fn().mockResolvedValue({
       matches: [{
+        id: 'test-article-2',
+        score: 1,
+        values: null,
+        metadata: {
+          url: 'https://example.com/test-article-2',
+          title: 'テスト記事2',
+          emoji: '🔥',
+          content: 'これは関連記事のテスト内容です。'
+        }
+      }, {
         id: 'test-article-1',
         score: 1,
         values: null,
@@ -40,16 +50,6 @@ const mockEnv: Env = {
           title: 'テスト記事1',
           emoji: '🚀',
           content: 'これはテスト記事の内容です。'
-        }
-      }, {
-        id: 'test-article-2',
-        score: 0.95,
-        values: null,
-        metadata: {
-          url: 'https://example.com/test-article-2',
-          title: 'テスト記事2',
-          emoji: '🔥',
-          content: 'これは関連記事のテスト内容です。'
         }
       }, {
         id: 'test-article-3',
