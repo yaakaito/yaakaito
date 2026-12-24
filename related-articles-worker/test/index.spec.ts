@@ -120,15 +120,21 @@ describe('関連記事ワーカーのテスト', () => {
     const previousCaches = globalThis.caches;
 
     try {
-      const indexedArticles = new Map<string, VectorizeVector['metadata']>();
+      const indexedArticles = new Map<string, VectorizeVector>();
       const env: Env = {
         ...mockEnv,
         EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE'),
-        AI: { run: vi.fn().mockResolvedValue({ data: [[0.1, 0.2, 0.3]] }) } as any,
+        AI: {
+          run: async (_model: string, { text }: { text: string }) => {
+            if (text === '更新前の本文です。') return { data: [[0.1, 0.2, 0.3]] };
+            if (text === '更新後の本文です。') return { data: [[0.7, 0.8, 0.9]] };
+            throw new Error('Unexpected article content');
+          }
+        } as any,
         VECTORIZE: {
           upsert: async (vectors: VectorizeVector[]) => {
             for (const vector of vectors) {
-              indexedArticles.set(vector.id, structuredClone(vector.metadata));
+              indexedArticles.set(vector.id, structuredClone(vector));
             }
             return { mutationId: 'test-mutation' };
           }
@@ -154,6 +160,7 @@ describe('関連記事ワーカーのテスト', () => {
       const registered = await register(article);
       expect(registered.status).toBe(200);
       expect(await registered.json()).toEqual({ success: true });
+      expect(indexedArticles.get(article.id)?.values).toEqual([0.1, 0.2, 0.3]);
       const pending = await pendingEyecatches();
       expect(pending.status).toBe(200);
       expect(await pending.json()).toEqual({
@@ -185,7 +192,8 @@ describe('関連記事ワーカーのテスト', () => {
       const image = await worker.fetch(new Request(`http://example.com/eyecatch?id=${article.id}`), env, createMockExecutionContext());
       expect(image.status).toBe(200);
       expect(new Uint8Array(await image.arrayBuffer())).toEqual(new Uint8Array(Buffer.from(mockEyecatchData, 'base64')));
-      expect(indexedArticles.get(article.id)).toEqual({
+      expect(indexedArticles.get(article.id)?.values).toEqual([0.7, 0.8, 0.9]);
+      expect(indexedArticles.get(article.id)?.metadata).toEqual({
         url: updatedArticle.url,
         title: updatedArticle.title,
         emoji: updatedArticle.emoji,
