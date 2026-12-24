@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 
-// GitHub APIのIssueの型定義
 interface GitHubLabel {
     name: string;
     [key: string]: any;
@@ -29,7 +28,7 @@ async function fetchIssues() {
     const params = new URLSearchParams({
         creator: owner,
         state: 'closed',
-        per_page: '100' // 1ページあたりの最大数を指定
+        per_page: '100'
     });
     const headers = {
         'Authorization': `token ${token}`,
@@ -40,7 +39,6 @@ async function fetchIssues() {
     let hasMoreIssues = true;
     let allIssues: GitHubIssue[] = [];
 
-    // すべてのページを取得するまでループ
     while (hasMoreIssues) {
         console.log(`Fetching page ${page}...`);
         const url = `${baseUrl}?${params.toString()}&page=${page}`;
@@ -52,7 +50,6 @@ async function fetchIssues() {
 
         const issues = await response.json() as GitHubIssue[];
 
-        // 結果が空の場合、ループを終了
         if (issues.length === 0) {
             hasMoreIssues = false;
         } else {
@@ -63,7 +60,6 @@ async function fetchIssues() {
 
     console.log(`Total issues fetched: ${allIssues.length}`);
 
-    // 取得したすべてのIssueを処理
     allIssues.forEach(issue => {
         const hasNoteLabel = issue.labels.some((label: GitHubLabel) => label.name === 'Note');
         const hasWorkspaceLabel = issue.labels.some((label: GitHubLabel) => label.name === 'Workspace');
@@ -78,16 +74,14 @@ async function fetchIssues() {
             const emojiRegex = /^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)\s*/u;
             const match = issue.title.match(emojiRegex);
 
-            let emoji = '🖊'; // デフォルトの絵文字
+            let emoji = '🖊';
             let title = issue.title;
 
-            // タイトルの1文字目が絵文字の場合
             if (match) {
                 // 絵文字部分のみを抽出（空白は含まない）
                 const emojiMatch = match[0].match(/^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)/u);
                 if (emojiMatch) {
                     emoji = emojiMatch[0];
-                    // タイトルから絵文字とその後の空白を削除
                     title = issue.title.substring(match[0].length);
                 }
             }
