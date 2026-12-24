@@ -25,7 +25,6 @@ function findMarkdownFiles(dir: string): string[] {
 }
 
 function parseFrontMatter(content: string): { frontMatter: Record<string, any>; content: string } {
-  // フロントマターのパターン（---で囲まれた部分）
   const frontMatterPattern = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
   const match = content.match(frontMatterPattern);
 
@@ -41,12 +40,10 @@ function parseFrontMatter(content: string): { frontMatter: Record<string, any>; 
 
   const lines = frontMatterStr.split(/\r?\n/);
   for (const line of lines) {
-    // key: value の形式を解析
     const keyValueMatch = line.match(/^([^:]+):\s*(.+)\s*$/);
     if (keyValueMatch) {
       const [, key, value] = keyValueMatch;
 
-      // 配列の処理（[tag1, tag2]のような形式）
       if (value.trim().startsWith('[') && value.trim().endsWith(']')) {
         const arrayItems = value.substring(1, value.length - 1)
           .split(',')
@@ -71,18 +68,15 @@ function parseMarkdownFile(filePath: string): Article {
 
   const id = path.basename(filePath, '.md');
 
-  // パスを相対パスに変換
   const relativePath = filePath.includes('blog')
     ? path.relative(BLOG_DIR, filePath)
     : path.relative(NOTE_DIR, filePath);
 
-  // 日付情報を取得
   const dateStr = data.date ? data.date.toString() : new Date().toISOString();
   const publishedDate = new Date(dateStr);
 
   const tags = Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [];
 
-  // パスをURLに変換
   const articlePath = filePath.includes('blog')
     ? `/blog/${id}`
     : `/note/${id}`;
@@ -103,7 +97,6 @@ function generateArticles() {
   try {
     console.log('ブログとノートの記事を収集しています...');
 
-    // ブログとノートのマークダウンファイルのパスを取得
     const blogPaths = findMarkdownFiles(BLOG_DIR);
     const notePaths = findMarkdownFiles(NOTE_DIR);
     const allPaths = [...blogPaths, ...notePaths];
@@ -121,7 +114,6 @@ function generateArticles() {
 
     console.log(`${articles.length}個の記事データを生成しました`);
 
-    // TypeScriptファイルを生成
     const tsContent = `// filepath: ${OUTPUT_FILE}
 // このファイルは自動生成されています。手動で変更しないでください。
 // 生成日時: ${new Date().toISOString()}
