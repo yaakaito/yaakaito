@@ -299,7 +299,6 @@
     <script src="js/eyecatch-editor.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // 画像取得方法のラジオボタン切り替え処理
             const imageSourceRadios = document.querySelectorAll('input[name="imageSource"]');
             const uploadImageSection = document.getElementById('uploadImageSection');
             const generateImageSection = document.getElementById('generateImageSection');
@@ -319,7 +318,6 @@
                 });
             });
 
-            // モチーフ選択のラジオボタン切り替え処理
             const motifRadios = document.querySelectorAll('input[name="motifSource"]');
             const animalSelectSection = document.getElementById('animalSelectSection');
             const customMotifSection = document.getElementById('customMotifSection');
@@ -338,7 +336,6 @@
 
             setupUploadPreview();
 
-            // 背景色パレットの初期化
             const generateBgColorPalette = document.getElementById('generateBgColorPalette');
             if (generateBgColorPalette && typeof backgroundColors !== 'undefined') {
                 backgroundColors.forEach(color => {
@@ -375,7 +372,6 @@
             }
         });
 
-        // アイキャッチ画像生成フォームの処理
         document.getElementById('eyecatchForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const resultDiv = document.getElementById('eyecatchResult');
@@ -385,7 +381,6 @@
             const imagesGrid = document.getElementById('imagesGrid');
             const selectedImage = document.getElementById('selectedImage');
 
-            // 表示状態をリセット
             loadingDiv.style.display = 'block';
             errorDiv.style.display = 'none';
             errorDiv.textContent = '';
@@ -395,7 +390,6 @@
             try {
                 const imageSource = document.querySelector('input[name="imageSource"]:checked').value;
 
-                // 画像アップロードモードの場合
                 if (imageSource === 'upload') {
                     const uploadImageFile = document.getElementById('uploadImageFile');
                     if (!uploadImageFile.files || uploadImageFile.files.length === 0) {
@@ -417,7 +411,6 @@
                 let content = null;
                 let articleId = null;
 
-                // 入力方法に応じてパラメータを設定
                 if (contentSource === 'text') {
                     content = document.getElementById('eyecatchContent').value;
                     if (!content) {
@@ -433,8 +426,6 @@
                 let result;
 
                 if (useTestImages) {
-                    // テスト画像を使用する場合
-                    // Base64エンコードされた画像データを取得する関数
                     const getBase64Image = async (imagePath) => {
                         return new Promise((resolve, reject) => {
                             const img = new Image();
@@ -461,7 +452,6 @@
 
                         const imageDataArray = await Promise.all(imagePromises);
 
-                        // モチーフの設定を取得（テスト用）
                         const motifSource = document.querySelector('input[name="motifSource"]:checked').value;
                         let motifValue = 'Fox'; // デフォルト
                         
@@ -477,7 +467,6 @@
                             }
                         }
 
-                        // 背景色を取得（テスト用）
                         const selectedBgColor = document.querySelector('input[name="bgColor"]:checked');
                         const backgroundColor = selectedBgColor ? selectedBgColor.value : '#f0f0f0';
 
@@ -493,13 +482,11 @@
                         throw new Error('テスト画像の読み込みに失敗しました: ' + error.message);
                     }
                 } else {
-                    // 通常のAPI呼び出し
                     const apiKey = getApiKeyFromCookie();
                     if (!apiKey) {
                         throw new Error('認証が必要です。ログインしてください。');
                     }
 
-                    // モチーフの設定を取得
                     const motifSource = document.querySelector('input[name="motifSource"]:checked').value;
                     let motifValue = null;
                     
@@ -517,11 +504,9 @@
                         }
                     }
 
-                    // 背景色を取得
                     const selectedBgColor = document.querySelector('input[name="bgColor"]:checked');
                     const backgroundColor = selectedBgColor ? selectedBgColor.value : null;
 
-                    // リクエストボディを作成
                     const requestBody = articleId
                         ? { id: articleId }
                         : { content };
@@ -571,7 +556,6 @@
                     `;
                     imagesGrid.appendChild(infoElement);
 
-                    // 各画像をグリッドに表示
                     result.images.forEach((imageData, index) => {
                         const imageCard = document.createElement('div');
                         imageCard.style.border = '1px solid #ddd';
@@ -594,9 +578,7 @@
                         imageCard.appendChild(img);
                         imageCard.appendChild(caption);
 
-                        // 画像クリック時の処理
                         imageCard.addEventListener('click', () => {
-                            // すべてのカードの選択状態をリセット
                             document.querySelectorAll('#imagesGrid > div').forEach(card => {
                                 if (card.tagName === 'DIV' && card.style.border) {
                                     card.style.border = '1px solid #ddd';
@@ -607,10 +589,8 @@
                             imageCard.style.border = '2px solid #0066cc';
                             imageCard.style.transform = 'scale(1.02)';
 
-                            // 選択した画像を設定
                             selectedImage.src = img.src;
 
-                            // 画像編集UIを更新
                             const previewImage = document.getElementById('previewImage');
                             if (previewImage) {
                                 previewImage.src = img.src;

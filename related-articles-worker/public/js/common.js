@@ -202,7 +202,6 @@ function setupUploadForm() {
     }
 }
 
-// ID指定アップロード - 元の画像プレビュー
 function setupDirectUploadForm() {
     const previewSourceImageButton = document.getElementById('previewSourceImage');
     if (previewSourceImageButton) {
@@ -217,10 +216,8 @@ function setupDirectUploadForm() {
             }
 
             try {
-                // プレビュー表示を初期化
                 previewContainer.style.display = 'none';
 
-                // 画像を取得
                 const response = await fetch(`/eyecatch?id=${sourceId}`);
 
                 if (!response.ok) {
@@ -236,7 +233,6 @@ function setupDirectUploadForm() {
                 const blob = await response.blob();
                 const imageUrl = URL.createObjectURL(blob);
 
-                // プレビュー表示
                 preview.src = imageUrl;
                 previewContainer.style.display = 'block';
 
@@ -267,7 +263,6 @@ function setupDirectUploadForm() {
                     throw new Error('元の記事IDと新しい記事IDを入力してください');
                 }
 
-                // 元の画像を取得
                 const response = await fetch(`/eyecatch?id=${sourceId}`);
 
                 if (!response.ok) {
@@ -282,7 +277,6 @@ function setupDirectUploadForm() {
 
                 const blob = await response.blob();
 
-                // Base64エンコードに変換
                 const reader = new FileReader();
                 reader.onload = async function(e) {
                     try {
@@ -349,7 +343,6 @@ async function loadPendingArticles() {
                     <p>${article.content}</p>
                 `;
 
-                // 記事をクリックしたときの処理
                 articleItem.addEventListener('click', () => {
                     document.querySelectorAll('.article-item').forEach(item => {
                         item.classList.remove('selected');
@@ -370,9 +363,7 @@ async function loadPendingArticles() {
     }
 }
 
-// ページ読み込み時に各フォームの設定を行う
 document.addEventListener('DOMContentLoaded', () => {
-    // ラジオボタンの切り替え処理
     const radioButtons = document.querySelectorAll('input[name="contentSource"]');
     const directInputSection = document.getElementById('directInputSection');
     const articleSelectSection = document.getElementById('articleSelectSection');
@@ -392,7 +383,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // 未作成の記事を読み込むボタンのイベント
         const loadPendingArticlesButton = document.getElementById('loadPendingArticles');
         if (loadPendingArticlesButton) {
             loadPendingArticlesButton.addEventListener('click', loadPendingArticles);
@@ -405,10 +395,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setupUploadForm();
     setupDirectUploadForm();
 
-    // 認証状態の確認
     const apiKey = getApiKeyFromCookie();
     if (!apiKey) {
-        // 未認証の場合はログインページにリダイレクト
         window.location.href = '/';
     }
 });
