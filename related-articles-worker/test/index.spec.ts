@@ -111,6 +111,50 @@ const createMockExecutionContext = () => {
 };
 
 describe('関連記事ワーカーのテスト', () => {
+  it('/registerはAPIキーが不正な場合、401を返し記事を保存しない', async () => {
+    const miniflare = new Miniflare({
+      modules: true,
+      script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
+      kvNamespaces: ['EYECATCH_STORE']
+    });
+    const previousCaches = globalThis.caches;
+
+    try {
+      const indexedArticles = new Map<string, VectorizeVector['metadata']>();
+      const env: Env = {
+        ...mockEnv,
+        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE'),
+        AI: { run: vi.fn().mockResolvedValue({ data: [[0.1, 0.2, 0.3]] }) } as any,
+        VECTORIZE: {
+          upsert: async (vectors: VectorizeVector[]) => {
+            for (const vector of vectors) {
+              indexedArticles.set(vector.id, structuredClone(vector.metadata));
+            }
+            return { mutationId: 'test-mutation' };
+          }
+        } as any
+      };
+      (globalThis as any).caches = await miniflare.getCaches();
+
+      const response = await worker.fetch(new Request('http://example.com/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': 'invalid' },
+        body: JSON.stringify(mockArticleData)
+      }), env, createMockExecutionContext());
+      expect(response.status).toBe(401);
+
+      const pending = await worker.fetch(new Request('http://example.com/pending_eyecatches', {
+        headers: { Cookie: `apiKey=${env.API_KEY}` }
+      }), env, createMockExecutionContext());
+      expect(pending.status).toBe(200);
+      expect(await pending.json()).toEqual({ articles: [] });
+      expect(indexedArticles).toEqual(new Map());
+    } finally {
+      (globalThis as any).caches = previousCaches;
+      await miniflare.dispose();
+    }
+  });
+
   it('画像作成済みの記事を再登録すると画像を維持し、検索用の記事情報を更新する', async () => {
     const miniflare = new Miniflare({
       modules: true,
