@@ -26,7 +26,20 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "vitest"
+          - "@vitest/*"
+          - "@cloudflare/vitest-*"
       npm-minor-and-patch:
+        exclude-patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "vitest"
+          - "@vitest/*"
+          - "@cloudflare/vitest-*"
         update-types:
           - "minor"
           - "patch"
