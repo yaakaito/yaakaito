@@ -8,21 +8,17 @@ import { formatDate } from "../utils/posts";
 const { frontmatter, content } = Astro.props;
 const dateString = formatDate(frontmatter.date);
 
-// OGP用の説明文を用意（frontmatterのdescriptionがあればそれを使い、なければ最初の数行から生成）
 const description = frontmatter.description ||
     (content && content.length > 120 ?
         content.substring(0, 120).replace(/\n/g, ' ') + '...' :
         `${frontmatter.emoji} ${frontmatter.title} | yaakai.to`);
 
-// 汎用アイキャッチ画像の色を取得
 const genericEyecatchColor = getGenericEyecatchColor(Astro.url.pathname);
 
-// OGP用のアイキャッチ画像URL
 const ogImage = frontmatter.eyecatch
     ? `https://articles.yaakai.to/eyecatch?id=${frontmatter.eyecatch}`
     : `https://articles.yaakai.to/common/${genericEyecatchColor}.png`;
 
-// 完全なURL
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).href;
 
 // AI Content Disclosure: ブログ記事は AI による推敲を経ているため ai-assisted、メモは none
@@ -105,7 +101,6 @@ const humanRatio = isBlogPost ? 80 : 100;
         .markdown {
             /* フォントファミリー（日本語最適化） */
             font-family: "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
-            /* カーニング設定 */
             font-kerning: normal;
             /* フォントスムージング（WebKit系） */
             -webkit-font-smoothing: antialiased;
@@ -117,15 +112,11 @@ const humanRatio = isBlogPost ? 80 : 100;
         }
 
         .markdown p {
-            /* 厳格な禁則処理 */
             line-break: strict;
-            /* オーバーフロー対策（現代的・推奨） */
             overflow-wrap: anywhere;
             /* オーバーフロー対策（レガシー対応） */
             word-wrap: break-word;
-            /* 本文用の適切な行間 */
             line-height: 1.6;
-            /* 段落間のマージンを行高単位で設定 */
             margin-block: 1lh;
             /* 読みやすさのための文字間隔 */
             letter-spacing: 0.05em;
@@ -198,7 +189,6 @@ const humanRatio = isBlogPost ? 80 : 100;
             color: var(--text-color-level-0);
             /* 行長のバランス調整（全ブラウザ対応） */
             text-wrap: balance;
-            /* 厳格な禁則処理 */
             line-break: strict;
             /* 見出し用の適切な行間 */
             line-height: 1.3;
@@ -262,8 +252,6 @@ const humanRatio = isBlogPost ? 80 : 100;
             margin-bottom: 0.3em;
             position: relative;
         }
-
-        /* h2::beforeは共通定義で対応 */
 
         .markdown h3 {
             font-size: 1.5em;
@@ -422,8 +410,8 @@ const humanRatio = isBlogPost ? 80 : 100;
         }
 
         .markdown pre {
-            --code-bg-color: #24292e; /* CSS変数として背景色を定義 */
-            --code-bg-color-rgb: 36, 41, 46; /* RGBの値を分離して保存 */
+            --code-bg-color: #24292e;
+            --code-bg-color-rgb: 36, 41, 46;
             padding: 14px;
             white-space: pre;
             white-space: pre-wrap;
@@ -456,13 +444,10 @@ const humanRatio = isBlogPost ? 80 : 100;
             margin-bottom: 8px;
             margin-block: .25lh;
             color: var(--text-color-level-0);
-            /* 厳格な禁則処理 */
             line-break: strict;
-            /* オーバーフロー対策（現代的・推奨） */
             overflow-wrap: anywhere;
             /* オーバーフロー対策（レガシー対応） */
             word-wrap: break-word;
-            /* 本文用の適切な行間 */
             line-height: 1.6;
             /* 読みやすさのための文字間隔 */
             letter-spacing: 0.05em;
@@ -652,7 +637,7 @@ const humanRatio = isBlogPost ? 80 : 100;
 
         /* 長いコードブロックのスタイル */
         .markdown pre {
-            max-height: 300px; /* 適切な高さに調整 */
+            max-height: 300px;
             overflow: hidden;
             position: relative;
         }
@@ -802,10 +787,10 @@ const humanRatio = isBlogPost ? 80 : 100;
             overflow: hidden;
             text-overflow: ellipsis;
             display: -webkit-box;
-            -webkit-line-clamp: 2; /* 厳密に2行に制限 */
+            -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             line-height: 1.4;
-            max-height: 2.8em; /* 2行分の高さを確保 */
+            max-height: 2.8em;
             flex-grow: 1;
         }
 
@@ -848,7 +833,6 @@ const humanRatio = isBlogPost ? 80 : 100;
                 height: auto;
             }
 
-            /* モバイル用のスタイル調整 */
         }
 
         .ogp-card:hover {
@@ -984,24 +968,6 @@ const humanRatio = isBlogPost ? 80 : 100;
                 position: relative;
                 z-index: 11;
             }
-
-            /*
-             * CSS Anchor Positioning の実装
-             *
-             * CSS Anchor Positioning は、要素の位置を別の要素（アンカー）に対して相対的に配置するための新しいCSS機能です。
-             * この機能を使用することで、ポップオーバーやツールチップなどの要素を、特定の要素に対して正確に配置することができます。
-             *
-             * 主な構成要素:
-             * 1. anchor-name: アンカー要素に名前を付けるプロパティ
-             * 2. position-anchor: 位置指定要素をアンカー要素に関連付けるプロパティ
-             * 3. anchor(): アンカー要素の辺に関連した要素の位置指定を行う関数
-             *
-             * 実装手順:
-             * 1. アンカー要素に anchor-name プロパティを設定
-             * 2. 位置指定要素に position-anchor プロパティを設定（アンカー要素の名前を指定）
-             * 3. 位置指定要素の位置を anchor() 関数を使用して設定
-             * 4. 表示/非表示はボタンの popovertarget と popover 属性に任せる（JS 不要）
-             */
 
             /* アンカー要素の定義 */
             #ai-badge-anchor {
@@ -1149,13 +1115,10 @@ const humanRatio = isBlogPost ? 80 : 100;
             const MIN_HEIGHT = 300; // max-heightと同じ値
 
             codeBlocks.forEach(pre => {
-                // コードブロック内のコード行数をカウント
                 const codeElement = pre.querySelector('code');
                 if (!codeElement) return;
 
-                // 高さがmax-heightを超える場合のみ処理
                 if (pre.scrollHeight > MIN_HEIGHT) {
-                    // 長いコードブロックとしてマーク
                     pre.classList.add('collapsible-code');
 
                     // 展開ボタンを追加
@@ -1167,7 +1130,6 @@ const humanRatio = isBlogPost ? 80 : 100;
                         button.style.display = 'none';
                     });
 
-                    // ボタンを追加
                     pre.appendChild(button);
                 }
             });
