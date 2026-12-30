@@ -473,6 +473,26 @@ describe('関連記事ワーカーのテスト', () => {
   });
 
   describe('認証なしでアクセスできるエンドポイント', () => {
+    it('/validate_api_key はCookieなしでも正しいAPIキーに200を返す', async () => {
+      const request = new Request('http://example.com/validate_api_key', {
+        method: 'POST',
+        headers: { 'X-API-Key': mockEnv.API_KEY }
+      });
+      const response = await worker.fetch(request, mockEnv, createMockExecutionContext());
+
+      expect(response.status).toBe(200);
+    });
+
+    it('/validate_api_key はCookieなしの不正なAPIキーに401を返す', async () => {
+      const request = new Request('http://example.com/validate_api_key', {
+        method: 'POST',
+        headers: { 'X-API-Key': 'invalid' }
+      });
+      const response = await worker.fetch(request, mockEnv, createMockExecutionContext());
+
+      expect(response.status).toBe(401);
+    });
+
     it('/related_articles の応答は認証なしでブログから読み取れる', async () => {
       const request = new Request('http://example.com/related_articles?id=test-article-1', {
         headers: { Origin: 'https://yaakai.to' }
