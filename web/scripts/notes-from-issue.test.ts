@@ -128,7 +128,7 @@ test('ファイルの書き込み失敗で異常終了して後続コマンド�
 test('複数ページから Note を抽出し Workspace を除外して従来の Markdown を保存する', async () => {
     const result = await runImporter([
         { issues: [issue(1, '🚀  絵文字のノート'), issue(2, '除外するノート', ['Note', 'Workspace']), issue(3, '別の Issue', [])] },
-        { issues: [issue(4, '通常のノート'), issue(5, '✈️ 飛行機のノート')] },
+        { issues: [issue(4, '通常のノート', ['TypeScript', 'Note']), issue(5, '✈️ 飛行機のノート')] },
         { issues: [] }
     ]);
 
