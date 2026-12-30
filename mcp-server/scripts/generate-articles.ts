@@ -107,10 +107,9 @@ function generateArticles() {
       try {
         return parseMarkdownFile(filePath);
       } catch (err) {
-        console.error(`${filePath} の解析中にエラーが発生しました:`, err);
-        return null;
+        throw new Error(`${filePath} の解析中にエラーが発生しました: ${err}`);
       }
-    }).filter((article): article is Article => article !== null);
+    });
 
     console.log(`${articles.length}個の記事データを生成しました`);
 
