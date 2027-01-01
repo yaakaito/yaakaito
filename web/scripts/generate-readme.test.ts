@@ -72,8 +72,13 @@ test('README.md がディレクトリなら異常終了して後続コマンド�
 });
 
 test('正常な入力から従来の README を生成して後続コマンドを実行する', async () => {
+    mkdirSync(path.join(webDirectory, 'src/pages/blog/2025'));
+    writeFileSync(path.join(webDirectory, 'src/pages/blog/a-post.md'), '---\ntitle: 最新のブログ記事\nemoji: 🆕\ndate: 2025-01-06T12:00:00Z\n---\n本文');
+    writeFileSync(path.join(webDirectory, 'src/pages/blog/2025/nested-post.md'), '---\ntitle: 年ディレクトリの記事\nemoji: 📚\ndate: 2025-01-04T12:00:00Z\n---\n本文');
     writeFileSync(path.join(webDirectory, 'src/pages/blog/post.md'), '---\ntitle: ブログ記事\nemoji: 📝\ndate: 2025-01-02T12:00:00Z\n---\n本文');
+    writeFileSync(path.join(webDirectory, 'src/pages/blog/z-post.md'), '---\ntitle: 古いブログ記事\nemoji: 🗄\ndate: 2025-01-01T12:00:00Z\n---\n本文');
     writeFileSync(path.join(webDirectory, 'src/pages/note/note.md'), '---\ntitle: ノート\nemoji: 🖊\ndate: 2025-01-03T12:00:00Z\n---\n本文');
+    writeFileSync(path.join(webDirectory, 'src/pages/note/z-note.md'), '---\ntitle: 新しいノート\nemoji: ✏️\ndate: 2025-01-05T12:00:00Z\n---\n本文');
 
     const result = await runGenerator();
 
@@ -86,10 +91,13 @@ test('正常な入力から従来の README を生成して後続コマンドを
 
 ## Latest Blog Posts
 
+- 🆕 [最新のブログ記事](https://yaakai.to/blog/a-post) - 1/6/2025
+- 📚 [年ディレクトリの記事](https://yaakai.to/blog/2025/nested-post) - 1/4/2025
 - 📝 [ブログ記事](https://yaakai.to/blog/post) - 1/2/2025
 
 ## Latest Notes
 
+- ✏️ [新しいノート](https://yaakai.to/note/z-note) - 1/5/2025
 - 🖊 [ノート](https://yaakai.to/note/note) - 1/3/2025
 
 <!--
