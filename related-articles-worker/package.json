@@ -17,6 +17,6 @@
 		"wrangler": "^3.109.2"
 	},
 	"dependencies": {
-		"openai": "^4.86.1"
+		"openai": "^7.82.1"
 	}
 }
