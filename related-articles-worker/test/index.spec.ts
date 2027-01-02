@@ -3,7 +3,8 @@ import { Miniflare } from 'miniflare';
 import worker from '../src';
 import type { Env } from '../src';
 
-(global as any).caches = {
+const testGlobal = globalThis as typeof globalThis & { caches: unknown };
+testGlobal.caches = {
   default: {
     match: vi.fn().mockResolvedValue(null),
     put: vi.fn().mockResolvedValue(undefined),
@@ -117,13 +118,13 @@ describe('関連記事ワーカーのテスト', () => {
       script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
       kvNamespaces: ['EYECATCH_STORE']
     });
-    const previousCaches = globalThis.caches;
+    const previousCaches = testGlobal.caches;
 
     try {
       const indexedArticles = new Map<string, VectorizeVector['metadata']>();
       const env: Env = {
         ...mockEnv,
-        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE'),
+        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE') as unknown as Env['EYECATCH_STORE'],
         AI: { run: vi.fn().mockResolvedValue({ data: [[0.1, 0.2, 0.3]] }) } as any,
         VECTORIZE: {
           upsert: async (vectors: VectorizeVector[]) => {
@@ -134,7 +135,7 @@ describe('関連記事ワーカーのテスト', () => {
           }
         } as any
       };
-      (globalThis as any).caches = await miniflare.getCaches();
+      testGlobal.caches = await miniflare.getCaches();
 
       const response = await worker.fetch(new Request('http://example.com/register', {
         method: 'POST',
@@ -150,7 +151,7 @@ describe('関連記事ワーカーのテスト', () => {
       expect(await pending.json()).toEqual({ articles: [] });
       expect(indexedArticles).toEqual(new Map());
     } finally {
-      (globalThis as any).caches = previousCaches;
+      testGlobal.caches = previousCaches;
       await miniflare.dispose();
     }
   });
@@ -161,13 +162,13 @@ describe('関連記事ワーカーのテスト', () => {
       script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
       kvNamespaces: ['EYECATCH_STORE']
     });
-    const previousCaches = globalThis.caches;
+    const previousCaches = testGlobal.caches;
 
     try {
       const indexedArticles = new Map<string, VectorizeVector>();
       const env: Env = {
         ...mockEnv,
-        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE'),
+        EYECATCH_STORE: await miniflare.getKVNamespace('EYECATCH_STORE') as unknown as Env['EYECATCH_STORE'],
         AI: {
           run: async (_model: string, { text }: { text: string }) => {
             if (text === '更新前の本文です。') return { data: [[0.1, 0.2, 0.3]] };
@@ -184,7 +185,7 @@ describe('関連記事ワーカーのテスト', () => {
           }
         } as any
       };
-      (globalThis as any).caches = await miniflare.getCaches();
+      testGlobal.caches = await miniflare.getCaches();
       const article = {
         id: 'reregistered-article',
         url: 'https://example.com/reregistered-article',
@@ -244,7 +245,7 @@ describe('関連記事ワーカーのテスト', () => {
         content: updatedArticle.content
       });
     } finally {
-      (globalThis as any).caches = previousCaches;
+      testGlobal.caches = previousCaches;
       await miniflare.dispose();
     }
   });
